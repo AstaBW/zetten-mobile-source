@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ZETTEN: textos proprios do app (so pt-BR, como o app antigo). -->
+<resources>
+    <string name="zetten_unofficial_version" translatable="false">Versão modificada não oficial do Zalith Launcher 2</string>
+    <string name="zetten_later" translatable="false">Agora não</string>
+
+    <!-- Instalação da versão do ZETTEN -->
+    <string name="zetten_setup_failed" translatable="false">Não foi possível preparar o ZETTEN: %1$s</string>
+    <string name="zetten_install_title" translatable="false">Instalar o ZETTEN</string>
+    <string name="zetten_install_message" translatable="false">O ZETTEN roda no Minecraft 1.8.9 com Forge. Toque em Instalar: o app baixa o Minecraft 1.8.9 e o Forge oficiais e já deixa a versão \"ZETTEN 1.8.9\" pronta para jogar. Use o Wi-Fi se puder.</string>
+    <string name="zetten_install_now" translatable="false">Instalar</string>
+    <string name="zetten_install_failed_title" translatable="false">Falha ao instalar o ZETTEN</string>
+    <string name="zetten_install_failed" translatable="false">Verifique a internet e abra o app de novo para tentar outra vez.\n\n%1$s</string>
+    <string name="zetten_optifine_title" translatable="false">OptiFine (recomendado)</string>
+    <string name="zetten_optifine_message" translatable="false">O OptiFine deixa o jogo bem mais leve no celular. Por licença ele não pode vir dentro do app, mas é rápido: toque em Baixar agora, espere a página oficial e toque em Download. O ZETTEN instala sozinho.</string>
+    <string name="zetten_optifine_download" translatable="false">Baixar agora</string>
+    <string name="zetten_optifine_downloading" translatable="false">Baixando e instalando o OptiFine...</string>
+    <string name="zetten_optifine_pick" translatable="false">Já tenho o arquivo</string>
+    <string name="zetten_optifine_wrong" translatable="false">Esse arquivo não parece ser o OptiFine 1.8.9 (.jar).</string>
+    <string name="zetten_optifine_ok" translatable="false">OptiFine instalado na versão ZETTEN 1.8.9.</string>
+    <string name="zetten_optifine_failed" translatable="false">Falha ao instalar o OptiFine: %1$s</string>
+
+    <!-- Cosméticos -->
+    <string name="zetten_cos_title" translatable="false">Cosméticos</string>
+    <string name="zetten_cos_sub" translatable="false">Só você e quem usa o ZETTEN veem. A escolha vale no jogo na hora.</string>
+    <string name="zetten_cos_equip" translatable="false">Equipar</string>
+    <string name="zetten_cos_unequip" translatable="false">Desequipar</string>
+    <string name="zetten_cos_equipped" translatable="false">Equipado</string>
+    <string name="zetten_cos_save_failed" translatable="false">Não foi possível salvar: %1$s</string>
+    <string name="zetten_cos_slot_cape" translatable="false">Capa</string>
+    <string name="zetten_cos_slot_wings" translatable="false">Asas</string>
+    <string name="zetten_cos_slot_head" translatable="false">Cabeça</string>
+    <string name="zetten_cos_slot_pet" translatable="false">Pet</string>
+    <string name="zetten_cos_slot_badge" translatable="false">Ícone no nome</string>
+    <string name="zetten_cos_locked" translatable="false">Bloqueado</string>
+    <string name="zetten_cos_checking" translatable="false">Verificando…</string>
+    <string name="zetten_cos_locked_hint" translatable="false">Sua conta não tem este item. Os cosméticos são dados pelo admin do ZETTEN.</string>
+
+    <!-- Login da Microsoft (modo live) -->
+    <string name="zetten_ms_login_waiting" translatable="false">Entre na sua conta Microsoft na página que abriu…</string>
+
+    <!-- Atualização do app -->
+    <string name="zetten_update_title" translatable="false">ZETTEN %1$s disponível</string>
+    <string name="zetten_update_message" translatable="false">Saiu uma versão nova do ZETTEN (você está na %1$s, a nova é %2$s). Toque em Atualizar: o app baixa e abre o instalador. Seus cosméticos, configurações e mundos continuam.</string>
+    <string name="zetten_update_now" translatable="false">Atualizar</string>
+    <string name="zetten_update_downloading" translatable="false">Baixando… %1$d%%</string>
+    <string name="zetten_update_failed_title" translatable="false">Atualização</string>
+    <string name="zetten_update_failed" translatable="false">Não foi possível baixar a atualização: %1$s</string>
+</resources>

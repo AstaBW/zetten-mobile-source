@@ -1,0 +1,361 @@
+/*
+ * ZETTEN — versão modificada não oficial do Zalith Launcher 2 (GPL-3.0).
+ * Este arquivo é do ZETTEN; o resto do app é do Zalith Launcher 2 (Copyright (C) 2025-2026 MovTery e contribuidores).
+ */
+
+package com.movtery.zalithlauncher.zetten
+
+import android.widget.Toast
+import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.movtery.zalithlauncher.R
+import com.movtery.zalithlauncher.game.account.AccountsManager
+import com.movtery.zalithlauncher.ui.base.BaseScreen
+import com.movtery.zalithlauncher.ui.components.BackgroundCard
+import com.movtery.zalithlauncher.ui.components.MarqueeText
+import com.movtery.zalithlauncher.ui.screens.NormalNavKey
+import com.movtery.zalithlauncher.utils.logging.Logger
+import com.movtery.zalithlauncher.viewmodel.ScreenBackStackViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
+
+private const val TAG = "ZettenCosmetics"
+
+private data class CosmeticItem(
+    val id: String,
+    val slot: String,
+    val name: String,
+    @param:DrawableRes val image: Int
+)
+
+/**
+ * Cosméticos do ZETTEN. Grava `config/zetten/cosmetics.json` na pasta da versão do ZETTEN — o
+ * mesmo arquivo (e formato) que o client lê e que o launcher do PC escreve. Os ids batem com o
+ * `CosmeticCatalog` do client.
+ */
+object ZettenCosmetics {
+    val SLOTS = listOf("cape", "wings", "head", "pet", "badge")
+
+    /** Padrão de quem nunca escolheu (igual ao do jogo e do launcher do PC). */
+    val DEFAULTS = listOf("cape_white_girl", "wings_black", "", "", "badge")
+
+    private const val INVENTORY_URL = "https://zetten-cloud.zetten-cloud.workers.dev/inventory"
+
+    fun file(): File = File(ZettenSetup.gameDir(), "config/zetten/cosmetics.json")
+
+    internal fun isValid(id: String, slot: String) = CATALOG.any { it.id == id && it.slot == slot }
+
+    /** Lê as escolhas; arquivo faltando ou inválido = padrão. */
+    fun load(): List<String> {
+        val equipped = DEFAULTS.toMutableList()
+        val f = file()
+        if (!f.isFile) return equipped
+        runCatching {
+            val o = JSONObject(f.readText())
+            SLOTS.forEachIndexed { i, slot ->
+                if (!o.has(slot)) return@forEachIndexed
+                val v = o.get(slot)
+                equipped[i] = if (v is Boolean) {
+                    if (v) "badge" else "" //formato antigo do ícone: true/false
+                } else {
+                    v.toString().takeIf { isValid(it, slot) } ?: ""
+                }
+            }
+        }.onFailure { e ->
+            Logger.warning(TAG, "Invalid cosmetics.json, using defaults", e)
+        }
+        return equipped
+    }
+
+    /** Grava trocando o arquivo inteiro de uma vez (o jogo pode estar lendo ao mesmo tempo). */
+    fun save(equipped: List<String>) {
+        val o = JSONObject().put("version", 1)
+        SLOTS.forEachIndexed { i, slot -> o.put(slot, equipped[i]) }
+        val f = file()
+        val dir = f.parentFile!!
+        if (!dir.isDirectory && !dir.mkdirs()) throw IOException("pasta $dir")
+        val tmp = File(dir, "cosmetics.json.app.tmp")
+        tmp.writeText(o.toString(2))
+        if (!tmp.renameTo(f)) throw IOException("não deu para gravar $f")
+    }
+
+    /** Itens da conta (o admin dá pelo nick). O ícone do ZETTEN é de todos. */
+    suspend fun fetchOwned(nick: String): Set<String> = withContext(Dispatchers.IO) {
+        val owned = mutableSetOf("badge")
+        runCatching {
+            val c = URL(INVENTORY_URL).openConnection() as HttpURLConnection
+            try {
+                c.requestMethod = "POST"
+                c.connectTimeout = 8_000
+                c.readTimeout = 10_000
+                c.doOutput = true
+                c.setRequestProperty("Content-Type", "application/json")
+                c.outputStream.use { it.write(JSONObject().put("name", nick).toString().toByteArray()) }
+                if (c.responseCode == 200) {
+                    val items: JSONArray? = JSONObject(c.inputStream.use { it.readBytes().decodeToString() })
+                        .optJSONArray("owned")
+                    for (i in 0 until (items?.length() ?: 0)) owned.add(items!!.optString(i))
+                }
+            } finally {
+                c.disconnect()
+            }
+        }.onFailure { e ->
+            Logger.warning(TAG, "Inventory unavailable", e)
+        }
+        owned
+    }
+}
+
+/** id, slot, nome, imagem */
+private val CATALOG = listOf(
+    CosmeticItem("cape_white_girl", "cape", "White Girl", R.drawable.zetten_cos_preview_cape_white_girl),
+    CosmeticItem("cape_natsuki", "cape", "Natsuki", R.drawable.zetten_cos_preview_cape_natsuki),
+    CosmeticItem("cape_clover", "cape", "Clover", R.drawable.zetten_cos_preview_cape_clover),
+    CosmeticItem("cape_neymar", "cape", "Neymar", R.drawable.zetten_cos_preview_cape_neymar),
+    CosmeticItem("wings_black", "wings", "Asas pretas", R.drawable.zetten_cos_wing_black),
+    CosmeticItem("wings_angel", "wings", "Asas de Anjo", R.drawable.zetten_cos_wing_angel),
+    CosmeticItem("wings_demon", "wings", "Asas Demoníacas", R.drawable.zetten_cos_wing_demon),
+    CosmeticItem("headband_jesus", "head", "Bandana 100% Jesus", R.drawable.zetten_cos_preview_headband_jesus),
+    CosmeticItem("horns_black", "head", "Chifres", R.drawable.zetten_cos_preview_horns_black),
+    CosmeticItem("pet_mini", "pet", "Mini Você", R.drawable.zetten_cos_preview_pet_mini),
+    CosmeticItem("pet_bat", "pet", "Morcego", R.drawable.zetten_cos_preview_pet_bat),
+    CosmeticItem("pet_liebe", "pet", "Liebe", R.drawable.zetten_cos_preview_pet_liebe),
+    CosmeticItem("badge", "badge", "ZETTEN", R.drawable.zetten_cos_badge),
+    CosmeticItem("badge_tiktok", "badge", "TikTok", R.drawable.zetten_cos_badge_tiktok),
+)
+
+private val SLOT_NAMES = listOf(
+    R.string.zetten_cos_slot_cape,
+    R.string.zetten_cos_slot_wings,
+    R.string.zetten_cos_slot_head,
+    R.string.zetten_cos_slot_pet,
+    R.string.zetten_cos_slot_badge
+)
+
+@Composable
+fun ZettenCosmeticsScreen(
+    backStackViewModel: ScreenBackStackViewModel
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    var equipped by remember { mutableStateOf(ZettenCosmetics.DEFAULTS) }
+    LaunchedEffect(Unit) {
+        equipped = withContext(Dispatchers.IO) { ZettenCosmetics.load() }
+    }
+
+    //null = ainda verificando
+    var owned by remember { mutableStateOf<Set<String>?>(null) }
+    val account by AccountsManager.currentAccountFlow.collectAsStateWithLifecycle()
+    val nick = account?.username
+    LaunchedEffect(nick) {
+        owned = if (nick.isNullOrBlank()) setOf("badge") else ZettenCosmetics.fetchOwned(nick)
+    }
+
+    fun toggle(slotIndex: Int, id: String) {
+        val before = equipped
+        val after = before.toMutableList().also { it[slotIndex] = if (before[slotIndex] == id) "" else id }
+        equipped = after
+        scope.launch {
+            try {
+                withContext(Dispatchers.IO) { ZettenCosmetics.save(after) }
+            } catch (e: Exception) {
+                equipped = before
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.zetten_cos_save_failed, e.message.toString()),
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+    }
+
+    BaseScreen(
+        screenKey = NormalNavKey.ZettenCosmetics,
+        currentKey = backStackViewModel.mainScreen.currentKey
+    ) { isVisible ->
+        AnimatedVisibility(
+            visible = isVisible,
+            enter = fadeIn(),
+            exit = fadeOut()
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.zetten_cos_sub),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.alpha(0.8f)
+                )
+
+                ZettenCosmetics.SLOTS.forEachIndexed { slotIndex, slot ->
+                    Text(
+                        text = stringResource(SLOT_NAMES[slotIndex]).uppercase(),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 2.sp,
+                        modifier = Modifier
+                            .padding(top = 16.dp, bottom = 8.dp)
+                            .alpha(0.7f)
+                    )
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        contentPadding = PaddingValues(end = 12.dp)
+                    ) {
+                        items(CATALOG.filter { it.slot == slot }, key = { it.id }) { item ->
+                            val on = equipped[slotIndex] == item.id
+                            val owns = item.id == "badge" || owned?.contains(item.id) == true
+                            CosmeticCard(
+                                item = item,
+                                equipped = on,
+                                //equipado de antes: deixa desequipar
+                                locked = !owns && !on,
+                                checking = owned == null,
+                                onClick = {
+                                    if (!owns && !on) {
+                                        Toast.makeText(context, R.string.zetten_cos_locked_hint, Toast.LENGTH_LONG).show()
+                                    } else {
+                                        toggle(slotIndex, item.id)
+                                    }
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CosmeticCard(
+    item: CosmeticItem,
+    equipped: Boolean,
+    locked: Boolean,
+    checking: Boolean,
+    onClick: () -> Unit
+) {
+    BackgroundCard(
+        modifier = Modifier
+            .width(170.dp)
+            .alpha(if (locked) 0.6f else 1f),
+        border = if (equipped) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
+        onClick = onClick
+    ) {
+        Column(modifier = Modifier.padding(10.dp)) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(110.dp)
+                    .clip(MaterialTheme.shapes.medium)
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painter = painterResource(item.image),
+                    contentDescription = item.name,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(8.dp)
+                )
+            }
+            Row(
+                modifier = Modifier.padding(top = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = item.name,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    modifier = Modifier.weight(1f)
+                )
+                if (equipped) {
+                    Text(
+                        text = stringResource(R.string.zetten_cos_equipped),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+            val label = when {
+                locked && checking -> R.string.zetten_cos_checking
+                locked -> R.string.zetten_cos_locked
+                equipped -> R.string.zetten_cos_unequip
+                else -> R.string.zetten_cos_equip
+            }
+            if (locked || equipped) {
+                OutlinedButton(
+                    onClick = onClick,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp)
+                ) {
+                    MarqueeText(text = stringResource(label))
+                }
+            } else {
+                Button(
+                    onClick = onClick,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp)
+                ) {
+                    MarqueeText(text = stringResource(label))
+                }
+            }
+        }
+    }
+}
