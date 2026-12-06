@@ -16,6 +16,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -68,8 +69,16 @@ class ZettenSetupViewModel : ViewModel() {
         /** "Agora não" vale até fechar o app */
         var installDeclinedThisRun = false
         var optiFineDeclinedThisRun = false
-        var startedThisRun = false
     }
+
+    /**
+     * Uma vez por tela (ViewModel), não por processo: ao sair com "voltar" o Android mantém o processo
+     * vivo, e com a marca no companion o app reaberto não oferecia mais a instalação.
+     */
+    private var startedThisRun = false
+
+    /** Mantém a tela ligada durante a instalação (definido pela tela principal) */
+    var keepScreen: (Boolean) -> Unit = {}
 
     /** Ao abrir o app. */
     fun onAppStart(context: Context) {
@@ -90,6 +99,21 @@ class ZettenSetupViewModel : ViewModel() {
         operation = ZettenSetupOperation.None
     }
 
+    /** Botão "Instalar" da tela inicial e "Tentar de novo": instala, ou volta a mostrar a instalação em andamento. */
+    fun installNow(context: Context) {
+        installDeclinedThisRun = false
+        if (installer != null) {
+            operation = ZettenSetupOperation.Installing
+            return
+        }
+        install(context, onStart = { keepScreen(true) }, onStop = { keepScreen(false) })
+    }
+
+    override fun onCleared() {
+        if (installer != null) keepScreen(false)
+        super.onCleared()
+    }
+
     fun install(context: Context, onStart: () -> Unit, onStop: () -> Unit) {
         if (installer != null) return
         operation = ZettenSetupOperation.Installing
@@ -105,9 +129,7 @@ class ZettenSetupViewModel : ViewModel() {
                     installer = null
                     onStop()
                     Logger.error(TAG, "Failed to install ZETTEN", th)
-                    operation = ZettenSetupOperation.InstallError(
-                        th.localizedMessage ?: th.message ?: th::class.java.simpleName
-                    )
+                    operation = ZettenSetupOperation.InstallError(shortReason(th))
                 },
                 onGameAlreadyInstalled = {
                     installer = null
@@ -116,6 +138,17 @@ class ZettenSetupViewModel : ViewModel() {
                 }
             )
         }
+    }
+
+    /** Motivo curto para o jogador (a lista de arquivos que falharam fica só no log). */
+    private fun shortReason(th: Throwable): String {
+        val msg = th.localizedMessage ?: th.message ?: return th::class.java.simpleName
+        val lines = msg.lines().map { it.trim() }.filter { it.isNotEmpty() }
+        if (lines.firstOrNull()?.startsWith("Failed downloads") == true) {
+            val n = lines.size - 1
+            return if (n == 1) "Faltou baixar 1 arquivo do jogo." else "Faltou baixar $n arquivos do jogo."
+        }
+        return lines.firstOrNull()?.take(200) ?: th::class.java.simpleName
     }
 
     fun cancelInstall() {
@@ -193,6 +226,7 @@ fun ZettenSetupOperation(
     onKeepScreen: (Boolean) -> Unit
 ) {
     val context = LocalContext.current
+    SideEffect { viewModel.keepScreen = onKeepScreen }
     val pickOptiFine = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) viewModel.importOptiFine(context, uri)
     }
@@ -237,6 +271,10 @@ fun ZettenSetupOperation(
             SimpleAlertDialog(
                 title = stringResource(R.string.zetten_install_failed_title),
                 text = stringResource(R.string.zetten_install_failed, operation.message),
+                confirmText = stringResource(R.string.zetten_install_retry),
+                dismissText = stringResource(R.string.zetten_later),
+                dismissByDialog = false,
+                onConfirm = { viewModel.installNow(context) },
                 onDismiss = { viewModel.operation = ZettenSetupOperation.None }
             )
         }

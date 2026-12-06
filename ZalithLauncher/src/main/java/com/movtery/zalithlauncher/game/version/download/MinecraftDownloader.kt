@@ -98,7 +98,8 @@ class MinecraftDownloader(
                     task.runBatchDownloads(
                         tasks = allDownloadTasks,
                         maxConnections = maxDownloadThreads,
-                        retryRounds = 1,
+                        //ZETTEN: 3 tentativas por arquivo (internet do celular oscila)
+                        retryRounds = 2,
                         onSnapshot = { snapshot ->
                             task.updateSpeed(snapshot.speedBytesPerSec)
                             task.updateMessage(androidText(

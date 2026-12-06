@@ -5,6 +5,8 @@
  */
 package com.movtery.zalithlauncher.zetten
 
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -42,12 +44,14 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.game.account.AccountsManager
 import com.movtery.zalithlauncher.game.account.getAccountTypeName
@@ -221,6 +225,11 @@ fun ZettenHomeScreen(
     val versions by VersionsManager.versions.collectAsStateWithLifecycle()
     val refreshing by VersionsManager.isRefreshing.collectAsStateWithLifecycle()
     val zetten = versions.find { it.getVersionName() == ZettenSetup.VERSION_NAME && it.isValid() }
+    val context = LocalContext.current
+    // o mesmo ViewModel da MainActivity (by viewModels()), que mostra os diálogos da instalação
+    val setup: ZettenSetupViewModel? = (LocalActivity.current as? ComponentActivity)?.let { activity ->
+        viewModel(viewModelStoreOwner = activity)
+    }
 
     val equipped by produceState(0, zetten) {
         value = withContext(Dispatchers.IO) { runCatching { ZettenCosmetics.load().count { it.isNotEmpty() } }.getOrDefault(0) }
@@ -301,18 +310,25 @@ fun ZettenHomeScreen(
                     Text("Forge · Minecraft 1.8.9", color = ZettenColors.Faint, fontSize = 11.5.sp)
                 }
 
+                val installing = setup?.installer != null
+                val needsInstall = !refreshing && zetten == null && setup != null
                 val status = when {
                     refreshing -> "Carregando…"
-                    zetten == null -> "O ZETTEN não está instalado. Feche e abra o app para instalar."
+                    installing -> "Instalando o ZETTEN… toque para ver o progresso."
+                    zetten == null -> "O ZETTEN ainda não está instalado. Toque em Instalar."
                     acc == null -> "Adicione uma conta para jogar."
                     else -> ""
                 }
 
                 Button(
                     onClick = {
-                        if (acc == null) toAccounts() else onLaunchGame(zetten)
+                        when {
+                            needsInstall -> setup?.installNow(context)
+                            acc == null -> toAccounts()
+                            else -> onLaunchGame(zetten)
+                        }
                     },
-                    enabled = !refreshing && (zetten != null || acc == null),
+                    enabled = !refreshing && (zetten != null || acc == null || needsInstall),
                     modifier = Modifier.fillMaxWidth().padding(top = 14.dp).height(56.dp),
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(
@@ -325,7 +341,12 @@ fun ZettenHomeScreen(
                     Icon(painterResource(R.drawable.ic_play_arrow_filled), null, modifier = Modifier.size(22.dp))
                     Spacer(Modifier.width(10.dp))
                     Text(
-                        if (acc == null) "ENTRAR NA CONTA" else "JOGAR",
+                        when {
+                            installing -> "INSTALANDO…"
+                            needsInstall -> "INSTALAR"
+                            acc == null -> "ENTRAR NA CONTA"
+                            else -> "JOGAR"
+                        },
                         fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.4.sp
                     )
                 }

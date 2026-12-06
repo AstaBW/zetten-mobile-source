@@ -48,6 +48,9 @@ Arquivos do Zalith Launcher 2 modificados:
   versão do ZETTEN na abertura.
 - `viewmodel/LauncherUpgradeViewModel.kt`: usa o atualizador do ZETTEN.
 - `game/control/ControlManager.kt`: controles do Pojav (veja `ZettenPojavControls.kt`).
+- `game/download/engine/BatchDownloader.kt`, `game/download/engine/FileDownloader.kt`: desiste e refaz a
+  tentativa de um arquivo que fica 45 s sem receber dados (no celular a instalação parava em 762/763);
+  `game/version/download/MinecraftDownloader.kt`: 3 tentativas por arquivo na instalação do jogo.
 - `game/account/AccountUtils.kt`, `game/account/microsoft/MicrosoftAuthenticator.kt`,
   `ui/screens/content/AccountManageScreen.kt`, `ui/screens/content/WebViewScreen.kt`: login da Microsoft do
   ZETTEN quando o build não tem Client ID.

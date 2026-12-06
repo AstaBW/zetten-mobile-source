@@ -20,7 +20,11 @@ package com.movtery.zalithlauncher.game.download.engine
 
 import com.movtery.zalithlauncher.utils.logging.Logger
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.cancelAndJoin
@@ -36,6 +40,7 @@ import java.io.IOException
 import java.net.SocketTimeoutException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -161,10 +166,10 @@ class BatchDownloader(
         repeat(retryRounds + 1) {
             try {
                 if (fileTimeoutMillis == null) {
-                    FileDownloader(request, stats).download()
+                    downloadWithStallGuard(request)
                 } else {
                     withTimeout(fileTimeoutMillis.milliseconds) {
-                        FileDownloader(request, stats).download()
+                        downloadWithStallGuard(request)
                     }
                 }
                 onFileSuccess?.invoke(request)
@@ -203,8 +208,41 @@ class BatchDownloader(
         }
     }
 
+    /**
+     * ZETTEN: uma tentativa de arquivo que desiste se ficar [STALL_TIMEOUT_MS] sem receber nenhum byte.
+     * No celular um arquivo às vezes ficava parado para sempre (762/763) sem dar erro: uma leitura de
+     * socket ou DNS bloqueada não é interrompida pelo cancelamento. A tentativa roda fora da hierarquia
+     * desta corrotina, então dá para desistir dela sem esperar a thread presa; cada tentativa grava num
+     * arquivo temporário próprio ([FileSink]), então a tentativa abandonada não estraga a próxima.
+     */
+    private suspend fun downloadWithStallGuard(request: DownloadRequest) {
+        val lastProgress = AtomicLong(System.currentTimeMillis())
+        val work = attemptScope.async {
+            FileDownloader(request, stats) { lastProgress.set(System.currentTimeMillis()) }.download()
+        }
+        try {
+            while (true) {
+                if (withTimeoutOrNull(STALL_CHECK_MS.milliseconds) { work.await() } != null) return
+                val idle = System.currentTimeMillis() - lastProgress.get()
+                if (idle >= STALL_TIMEOUT_MS) {
+                    Logger.warning(TAG, "No data for ${idle}ms, giving up this attempt: ${request.targetFile.absolutePath}")
+                    throw SocketTimeoutException("No data received for ${idle / 1000}s: ${request.targetFile.absolutePath}")
+                }
+            }
+        } finally {
+            if (work.isActive) work.cancel()
+        }
+    }
+
     companion object {
         private const val TAG = "BatchDownloader"
+
+        /** ZETTEN: sem nenhum byte por este tempo, a tentativa do arquivo é abandonada e refeita */
+        const val STALL_TIMEOUT_MS = 45_000L
+        private const val STALL_CHECK_MS = 2_000L
+
+        /** Tentativas abandonadas continuam aqui até a thread presa voltar (não bloqueiam o lote) */
+        private val attemptScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         const val DEFAULT_MAX_CONNECTIONS = 64
         const val PROGRESS_INTERVAL_MS = 100L
 

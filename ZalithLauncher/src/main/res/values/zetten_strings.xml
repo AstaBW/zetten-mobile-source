@@ -10,7 +10,8 @@
     <string name="zetten_install_message" translatable="false">O ZETTEN roda no Minecraft 1.8.9 com Forge. Toque em Instalar: o app baixa o Minecraft 1.8.9 e o Forge oficiais e já deixa a versão \"ZETTEN 1.8.9\" pronta para jogar. Use o Wi-Fi se puder.</string>
     <string name="zetten_install_now" translatable="false">Instalar</string>
     <string name="zetten_install_failed_title" translatable="false">Falha ao instalar o ZETTEN</string>
-    <string name="zetten_install_failed" translatable="false">Verifique a internet e abra o app de novo para tentar outra vez.\n\n%1$s</string>
+    <string name="zetten_install_failed" translatable="false">Verifique a internet e toque em Tentar de novo. O que já baixou não é baixado outra vez.\n\n%1$s</string>
+    <string name="zetten_install_retry" translatable="false">Tentar de novo</string>
     <string name="zetten_optifine_title" translatable="false">OptiFine (recomendado)</string>
     <string name="zetten_optifine_message" translatable="false">O OptiFine deixa o jogo bem mais leve no celular. Por licença ele não pode vir dentro do app, mas é rápido: toque em Baixar agora, espere a página oficial e toque em Download. O ZETTEN instala sozinho.</string>
     <string name="zetten_optifine_download" translatable="false">Baixar agora</string>
