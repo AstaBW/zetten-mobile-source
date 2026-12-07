@@ -173,3 +173,18 @@ LOCAL_SRC_FILES := flite_cmu_us_kal16.c
 include $(BUILD_SHARED_LIBRARY)
 
 LOCAL_PATH := $(HERE_PATH)
+
+
+# ZETTEN: status no Discord (so quando o SDK do Discord esta em libs/discord_partner_sdk.aar)
+ifeq ($(ZETTEN_DISCORD),1)
+LOCAL_PATH := $(HERE_PATH)/zetten_discord
+include $(CLEAR_VARS)
+LOCAL_MODULE := zetten_discord
+LOCAL_SRC_FILES := zetten_discord.cpp
+LOCAL_CPPFLAGS := -std=c++17 -fexceptions
+LOCAL_SHARED_LIBRARIES := discord_partner_sdk
+LOCAL_LDLIBS := -llog
+include $(BUILD_SHARED_LIBRARY)
+$(call import-module,prefab/discord_partner_sdk)
+LOCAL_PATH := $(HERE_PATH)
+endif

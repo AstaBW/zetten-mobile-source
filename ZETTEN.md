@@ -32,6 +32,11 @@ Arquivos novos (do ZETTEN), em `ZalithLauncher/src/main/java/com/movtery/zalithl
 - `ZettenPojavControls.kt`: converte layouts de controle do PojavLauncher para o formato do Zalith (cria o
   controle padrão do Pojav a partir de `assets/pojav_default.json`, que vem do PojavLauncher, LGPL-3.0, traz os
   layouts do app antigo e aceita .json do Pojav no "importar").
+- `ZettenDiscord.kt` + `jni/zetten_discord/zetten_discord.cpp`: status "Jogando ZETTEN CLIENT" no Discord enquanto o
+  jogo está aberto (Discord Social SDK, modo sem login; precisa do app do Discord instalado e logado). O SDK do
+  Discord é fechado e **não vem neste código-fonte**: para ter o status, baixe o "Discord Social SDK" (C++) no
+  Discord Developer Portal e coloque `lib/release/discord_partner_sdk.aar` em `ZalithLauncher/libs/`. Sem ele o app
+  compila e funciona igual, só sem o status (`BuildConfig.ZETTEN_DISCORD = false`).
 - Recursos: `res/values/zetten_strings.xml`, `res/drawable/ic_zetten_cosmetics.xml`, `res/drawable-nodpi/zetten_cos_*`,
   `zetten_logo.png`, `zetten_bg_waves.png`, ícones `zetten_launcher_*`.
 
@@ -42,7 +47,9 @@ download e multiplayer saíram da barra de cima.
 Arquivos do Zalith Launcher 2 modificados:
 - `ZalithLauncher/build.gradle.kts`, `ZalithLauncher/gradle.properties`: nome ZETTEN, pacote `dev.zetten.mobile`,
   versão e assinatura do ZETTEN.
-- `AndroidManifest.xml`: permissão para instalar a atualização.
+- `AndroidManifest.xml`: permissão para instalar a atualização; tira as partes de voz/login do SDK do Discord.
+- `jni/Android.mk`: módulo `zetten_discord` (só quando o SDK do Discord está em `libs/`).
+- `ui/activities/VMActivity.kt`: avisa o Discord quando o jogo abre e fecha.
 - `ui/activities/MainActivity.kt`, `ui/screens/main/MainScreen.kt`, `ui/screens/NormalNavKey.kt`,
   `viewmodel/ScreenBackStackViewModel.kt`: aviso "versão modificada não oficial", aba Cosméticos e preparo da
   versão do ZETTEN na abertura.

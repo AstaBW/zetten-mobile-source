@@ -281,6 +281,8 @@ class VMViewModel : ViewModel() {
                 )
                 // 初始化渲染器设置
                 launcher.initRendererConfig()
+                // ZETTEN: status "Jogando ZETTEN CLIENT" no Discord
+                com.movtery.zalithlauncher.zetten.ZettenDiscord.gameStarted(activity, config.version.getVersionName())
 
                 sender = LWJGLCharSender
 
@@ -914,6 +916,7 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener {
         vmViewModel.currentLayout?.session?.handler?.onDestroy()
         SdlBridge.reset()
         FliteTts.shutdown()
+        com.movtery.zalithlauncher.zetten.ZettenDiscord.gameStopped()
         super.onDestroy()
     }
 

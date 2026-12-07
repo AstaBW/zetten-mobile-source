@@ -237,6 +237,14 @@ android {
         versionCode = launcherVersionCode
         versionName = launcherVersionName
         manifestPlaceholders["launcher_name"] = launcherAPPName
+
+        // ZETTEN: status no Discord. O SDK do Discord (fechado) é opcional: sem libs/discord_partner_sdk.aar
+        // o app compila e funciona igual, só sem o status.
+        val zettenDiscord = file("libs/discord_partner_sdk.aar").exists()
+        buildConfigField("boolean", "ZETTEN_DISCORD", zettenDiscord.toString())
+        if (zettenDiscord) {
+            externalNativeBuild { ndkBuild { arguments += "ZETTEN_DISCORD=1" } }
+        }
     }
 
     buildTypes {
