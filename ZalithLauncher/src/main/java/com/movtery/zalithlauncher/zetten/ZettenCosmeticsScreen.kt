@@ -166,6 +166,7 @@ private val CATALOG = listOf(
     CosmeticItem("wings_angel", "wings", "Asas de Anjo", R.drawable.zetten_cos_wing_angel),
     CosmeticItem("wings_demon", "wings", "Asas Demoníacas", R.drawable.zetten_cos_wing_demon),
     CosmeticItem("headband_jesus", "head", "Bandana 100% Jesus", R.drawable.zetten_cos_preview_headband_jesus),
+    CosmeticItem("headband_zetten", "head", "Bandana 絶天", R.drawable.zetten_cos_preview_headband_zetten),
     CosmeticItem("horns_black", "head", "Chifres", R.drawable.zetten_cos_preview_horns_black),
     CosmeticItem("pet_mini", "pet", "Mini Você", R.drawable.zetten_cos_preview_pet_mini),
     CosmeticItem("pet_bat", "pet", "Morcego", R.drawable.zetten_cos_preview_pet_bat),
