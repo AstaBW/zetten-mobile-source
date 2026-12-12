@@ -173,6 +173,7 @@ private val CATALOG = listOf(
     CosmeticItem("pet_liebe", "pet", "Liebe", R.drawable.zetten_cos_preview_pet_liebe),
     CosmeticItem("badge", "badge", "ZETTEN", R.drawable.zetten_cos_badge),
     CosmeticItem("badge_tiktok", "badge", "TikTok", R.drawable.zetten_cos_badge_tiktok),
+    CosmeticItem("badge_youtube", "badge", "YouTube", R.drawable.zetten_cos_badge_youtube),
 )
 
 private val SLOT_NAMES = listOf(
