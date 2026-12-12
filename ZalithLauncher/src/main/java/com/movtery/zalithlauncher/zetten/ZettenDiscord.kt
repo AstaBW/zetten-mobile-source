@@ -21,11 +21,12 @@ object ZettenDiscord {
     private const val TICK_MS = 250L
 
     /**
-     * Logo do app como link (a arte "zetten" enviada no Developer Portal). Pelo nome da arte o Discord do
-     * celular mostra "?", porque sem login ele não sabe de qual app é; pelo link funciona sempre.
+     * Logo do app como link, servido pelo site do ZETTEN. Pelo nome da arte o Discord do celular mostra "?"
+     * (sem login ele não sabe de qual app é); e o link do CDN do próprio Discord o proxy de imagens recusa
+     * (o card ficava sem ícone para os outros). Link de site comum funciona em todos os tamanhos.
      */
     private const val LOGO_URL =
-        "https://cdn.discordapp.com/app-assets/1579344489133117532/1579345113136504843.png?size=512"
+        "https://zetten.zetten-cloud.workers.dev/assets/discord-logo.png"
 
     private var ready = false
     private var active = false
