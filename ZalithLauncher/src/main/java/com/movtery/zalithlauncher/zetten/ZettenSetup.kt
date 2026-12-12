@@ -41,6 +41,7 @@ object ZettenSetup {
     /** Pasta do perfil do ZETTEN no app antigo (Pojav), para trazer as escolhas do jogador. */
     private const val OLD_APP_INSTANCE = "custom_instances/zetten"
     private const val MIGRATED_MARKER = ".zetten_migrated"
+    private const val BLOCKED_DIR = "mods-bloqueados"
 
     /** Forge 1.8.9 recomendado (instalador oficial: forge-1.8.9-11.15.1.2318-1.8.9-installer.jar). */
     private fun forge1890() = ForgeVersion(
@@ -129,6 +130,39 @@ object ZettenSetup {
         }
         runCatching { marker.createNewFile() }
         Logger.info(TAG, "Old app data migrated from $old")
+    }
+
+    // ------------------------------------------------------------------ mods de fora
+
+    /** Pasta para onde vão os mods que não são do ZETTEN (fora de mods/, então o Forge não carrega). */
+    fun blockedModsDir(): File = File(gameDir(), BLOCKED_DIR)
+
+    /**
+     * Na versão do ZETTEN só rodam o mod do ZETTEN e o OptiFine. Qualquer outro arquivo em mods/
+     * (e em mods/1.8.9, que o Forge também lê) vai para [blockedModsDir]. Roda antes de cada
+     * abertura do jogo; o próprio client também se recusa a jogar com mods de fora.
+     * @return os nomes dos arquivos tirados
+     */
+    fun removeForeignMods(): List<String> {
+        val mods = modsDir()
+        val removed = mutableListOf<String>()
+        for (dir in listOf(mods, File(mods, GAME_VERSION))) {
+            dir.listFiles()?.forEach { f ->
+                if (f.isDirectory) return@forEach
+                if (dir == mods && f.name == MOD_FILE) return@forEach
+                if (dir == mods && looksLikeOptiFineName(f.name) && looksLikeOptiFine(f)) return@forEach
+                val out = blockedModsDir()
+                out.mkdirs()
+                var target = File(out, f.name)
+                var n = 1
+                while (target.exists()) target = File(out, "${n++}-${f.name}")
+                // Move para fora; se não der (outro disco, permissão), apaga
+                if (!f.renameTo(target) && !runCatching { f.copyTo(target); f.delete() }.getOrDefault(false)) f.delete()
+                removed += f.name
+            }
+        }
+        if (removed.isNotEmpty()) Logger.warning(TAG, "Foreign mods removed: $removed")
+        return removed
     }
 
     // ------------------------------------------------------------------ OptiFine

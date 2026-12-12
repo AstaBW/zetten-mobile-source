@@ -125,6 +125,17 @@ class GameLauncher(
     }
 
     override suspend fun launch(screenSize: IntSize): Int {
+        // ZETTEN: só o mod do ZETTEN e o OptiFine na versão do ZETTEN (mods de fora dão vantagem)
+        if (version.getVersionName() == com.movtery.zalithlauncher.zetten.ZettenSetup.VERSION_NAME) {
+            val removed = withContext(Dispatchers.IO) { com.movtery.zalithlauncher.zetten.ZettenSetup.removeForeignMods() }
+            if (removed.isNotEmpty()) withContext(Dispatchers.Main) {
+                android.widget.Toast.makeText(
+                    activity,
+                    "Mods de fora não são permitidos no ZETTEN. Tirados: " + removed.joinToString(", "),
+                    android.widget.Toast.LENGTH_LONG
+                ).show()
+            }
+        }
         val manifest = GSON.fromJson(File(version.getVersionPath(), "${version.getVersionName()}.json").readText(), GameManifest::class.java)
         val clientJar = manifest.inheritsFrom?.let { inheritsFrom ->
             //FIXME: 依赖的是一个原版ID的版本，但这个版本可能是用户自行安装的，只是版本名称与ID一致，不保证客户端真的是对应版本
