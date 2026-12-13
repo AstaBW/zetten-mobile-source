@@ -47,7 +47,8 @@ object ZettenPojavControls {
 
     /** Arquivo do controle padrão do Pojav já convertido (dentro de control_layouts). */
     const val DEFAULT_FILE_NAME = "zetten_pojav_padrao.json"
-    private const val MARKER = ".zetten_pojav_importado_v2"
+    private const val MARKER = ".zetten_pojav_importado_v3"
+    private const val PREVIOUS_MARKER = ".zetten_pojav_importado_v2"
     private const val ASSET = "pojav_default.json"
 
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
@@ -62,16 +63,25 @@ object ZettenPojavControls {
      * Na primeira vez: cria o controle padrão do Pojav, traz os layouts do app antigo
      * (pasta controlmap, que fica no mesmo lugar porque o pacote é o mesmo) e deixa o padrão do
      * Pojav selecionado. Depois disso não mexe mais (o usuário pode trocar ou apagar à vontade).
+     *
+     * Quem já tinha importado (marcador v2) ganha uma vez os botões "Atacar" e "Usar": o padrão
+     * é refeito, e os layouts trazidos do app antigo também, se não foram mexidos no editor
+     * desde a importação. A escolha de layout da pessoa fica como está.
      */
     suspend fun installOnce(context: Context) {
         val dir = PathManager.DIR_CONTROL_LAYOUTS
         val marker = File(dir, MARKER)
         if (marker.exists()) return
+        val previous = File(dir, PREVIOUS_MARKER)
+        val upgrade = previous.isFile
+        val importedAt = previous.lastModified()
         dir.mkdirs()
         val (w, h, density) = screen()
 
         val defaultFile = File(dir, DEFAULT_FILE_NAME)
-        val okDefault = runCatching {
+        // o padrão também só é refeito se não foi editado depois da importação
+        val keepDefault = upgrade && defaultFile.isFile && defaultFile.lastModified() > importedAt + 60_000
+        val okDefault = keepDefault || runCatching {
             val text = context.assets.open(ASSET).use { it.readBytes().decodeToString() }
             convert(text, "Pojav (padrão)", w, h, density).saveToFile(defaultFile)
         }.onFailure { Logger.warning(TAG, "Falhou ao converter o controle padrão do Pojav", it) }.isSuccess
@@ -85,13 +95,15 @@ object ZettenPojavControls {
                 val text = old.readText()
                 if (!isPojavLayout(text)) return@forEach
                 val out = File(dir, "zetten_pojav_" + old.nameWithoutExtension.filter { it.isLetterOrDigit() || it == '_' || it == '-' }.take(40) + ".json")
-                if (!out.exists()) convert(text, old.nameWithoutExtension, w, h, density).saveToFile(out)
+                // na atualização: só refaz o que ninguém editou depois de importar (1 min de folga)
+                val untouched = upgrade && out.isFile && out.lastModified() <= importedAt + 60_000
+                if (!out.exists() || untouched) convert(text, old.nameWithoutExtension, w, h, density).saveToFile(out)
             }.onFailure { Logger.warning(TAG, "Falhou ao importar ${old.name}", it) }
         }
 
         // se falhou, tenta de novo na próxima abertura
         if (okDefault) {
-            ControlSettings.controlLayout.save(defaultFile.name)
+            if (!upgrade) ControlSettings.controlLayout.save(defaultFile.name)
             runCatching { marker.writeText("1") }
         }
     }
@@ -128,6 +140,25 @@ object ZettenPojavControls {
             val isHideGui = p.data.keycodes().contains(-2)
             val b = button(p, ctx, styles, if (isHideGui) emptyList() else null) ?: return@forEach
             if (isHideGui) hideGuiButtons += b else mainButtons += b
+        }
+
+        // Botões de clique: sem eles, no celular não dá para defender (ou comer) e bater ao mesmo
+        // tempo — o toque na tela é um clique rápido. Layouts que não têm ganham "Atacar" e "Usar"
+        // na lateral direita (dá para mover no editor).
+        val allCodes = (root["mControlDataList"]?.jsonArray.orEmpty() +
+                root["mDrawerDataList"]?.jsonArray.orEmpty().flatMap { it.jsonObject["buttonProperties"]?.jsonArray.orEmpty() })
+            .flatMap { (it as? JsonObject)?.keycodes().orEmpty() }
+        val clickSize = 69.6 * ctx.density
+        val midY = ctx.h / 2 - clickSize / 2
+        if (-4 !in allCodes) {
+            mouseButton("Usar", -4, ctx.w - clickSize - ctx.margin * 4, midY, clickSize)?.let {
+                button(it, ctx, styles, null)?.let { b -> mainButtons += b }
+            }
+        }
+        if (-3 !in allCodes) {
+            mouseButton("Atacar", -3, ctx.w - clickSize * 2 - ctx.margin * 6, midY, clickSize)?.let {
+                button(it, ctx, styles, null)?.let { b -> mainButtons += b }
+            }
         }
 
         root["mDrawerDataList"]?.jsonArray?.forEach { el ->
@@ -227,6 +258,30 @@ object ZettenPojavControls {
         }
     }
 
+    /** Botão de mouse no formato do Pojav, já posicionado (em px). */
+    private fun mouseButton(name: String, code: Int, x: Double, y: Double, size: Double): Placed? {
+        if (x < 0 || y < 0) return null
+        val o = buildJsonObject {
+            put("name", name)
+            putJsonArray("keycodes") { add(JsonPrimitive(code)); repeat(3) { add(JsonPrimitive(0)) } }
+            put("isSwipeable", true)
+            put("cornerRadius", 100.0)
+            put("opacity", 1.0)
+        }
+        return Placed(o, x, y, size, size)
+    }
+
+    /** Nomes em inglês dos botões de clique do Pojav → português. */
+    private fun ptName(name: String?, codes: List<Int>): String? {
+        val n = name?.replace("\n", " ") ?: return null
+        return when {
+            codes == listOf(-3) && n.equals("Left Click", true) -> "Atacar"
+            codes == listOf(-4) && n.equals("Right Click", true) -> "Usar"
+            codes == listOf(-6) && n.equals("Middle Click", true) -> "Bloco"
+            else -> name
+        }
+    }
+
     private fun button(
         p: Placed,
         ctx: Ctx,
@@ -239,7 +294,7 @@ object ZettenPojavControls {
         if (fixedEvents == null && events.isEmpty()) return null
         val styleId = style(p.data, styles)
         return buildJsonObject {
-            put("text", tr(p.data.str("name") ?: ""))
+            put("text", tr(ptName(p.data.str("name"), p.data.keycodes()) ?: ""))
             put("uuid", id(18))
             putJsonObject("position") { pos(p.x, p.y, p.w, p.h, ctx) }
             putJsonObject("buttonSize") {
