@@ -5,6 +5,19 @@
  */
 package com.movtery.zalithlauncher.zetten
 
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.graphicsLayer
+import android.widget.Toast
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.layout.offset
+import com.movtery.zalithlauncher.utils.network.openLink
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.BorderStroke
@@ -82,6 +95,13 @@ enum class ZettenPage { HOME, COSMETICS, ACCOUNTS, SETTINGS, OTHER }
 
 // ------------------------------------------------------------------ barra lateral
 
+/** Link do Discord do ZETTEN (o mesmo do launcher do PC). */
+const val ZETTEN_DISCORD = "https://discord.gg/vFxeCNruM9"
+
+/**
+ * Barra lateral só com ícones (como a do launcher do PC). No celular não tem "passar o mouse",
+ * então cada ícone leva o nome pequeno embaixo. A barrinha branca desliza até a página aberta.
+ */
 @Composable
 fun ZettenSidebar(
     page: ZettenPage,
@@ -94,110 +114,122 @@ fun ZettenSidebar(
     modifier: Modifier = Modifier,
 ) {
     val account by AccountsManager.currentAccountFlow.collectAsStateWithLifecycle()
+    val activity = LocalActivity.current
+    val context = LocalContext.current
 
-    Column(
-        modifier = modifier
-            .fillMaxHeight()
-            .width(200.dp)
-            .background(ZettenColors.Panel)
-            .padding(horizontal = 10.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp)
-    ) {
-        // marca
-        Row(
-            modifier = Modifier.padding(start = 8.dp, bottom = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(9.dp)
+    val items = listOf(
+        Triple(ZettenPage.HOME, R.drawable.ic_home_filled, "Início") to onHome,
+        Triple(ZettenPage.COSMETICS, R.drawable.ic_zetten_cosmetics, "Cosméticos") to onCosmetics,
+        Triple(ZettenPage.ACCOUNTS, R.drawable.ic_person_filled, "Contas") to onAccounts,
+        Triple(ZettenPage.SETTINGS, R.drawable.ic_settings_filled, "Ajustes") to onSettings,
+        Triple(ZettenPage.OTHER, R.drawable.ic_folder_filled, "Pasta") to onFolder,
+    )
+    val selected = items.indexOfFirst { it.first.first == page && page != ZettenPage.OTHER }
+    val indicatorY by animateDpAsState(
+        targetValue = (selected.coerceAtLeast(0) * (RAIL_ITEM + RAIL_GAP).value).dp + (RAIL_ITEM - 22.dp) / 2,
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = 420f),
+        label = "zetten-nav"
+    )
+    val indicatorAlpha by animateFloatAsState(if (selected >= 0) 1f else 0f, label = "zetten-nav-alpha")
+
+    Row(modifier = modifier.fillMaxHeight()) {
+        Column(
+            modifier = Modifier
+                .fillMaxHeight()
+                .width(76.dp)
+                .background(ZettenColors.Panel)
+                .padding(vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Image(
                 painter = painterResource(R.drawable.zetten_logo),
-                contentDescription = null,
-                modifier = Modifier.size(22.dp).clip(RoundedCornerShape(5.dp))
+                contentDescription = "ZETTEN",
+                modifier = Modifier.size(30.dp).clip(RoundedCornerShape(8.dp))
             )
-            Text("ZETTEN", color = ZettenColors.Text, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp, letterSpacing = 3.4.sp)
-            Text("CLIENT", color = ZettenColors.Faint, fontWeight = FontWeight.SemiBold, fontSize = 9.5.sp, letterSpacing = 3.sp)
-        }
+            Spacer(Modifier.height(18.dp))
 
-        Column(
-            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            NavItem(painterResource(R.drawable.ic_home_filled), "Início", page == ZettenPage.HOME, onHome)
-            NavItem(painterResource(R.drawable.ic_zetten_cosmetics), "Cosméticos", page == ZettenPage.COSMETICS, onCosmetics)
-            NavLabel("CONTA")
-            NavItem(painterResource(R.drawable.ic_person_filled), "Contas", page == ZettenPage.ACCOUNTS, onAccounts)
-            NavItem(painterResource(R.drawable.ic_settings_filled), "Configurações", page == ZettenPage.SETTINGS, onSettings)
-            NavItem(painterResource(R.drawable.ic_folder_filled), "Pasta do jogo", false, onFolder)
-        }
-
-        // conta
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
-                .border(1.dp, ZettenColors.Border, RoundedCornerShape(12.dp))
-                .background(ZettenColors.Surface)
-                .clickable(onClick = onAccounts)
-                .padding(horizontal = 10.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            val acc = account
-            if (acc != null) {
-                PlayerFace(account = acc, avatarSize = 28.dp)
-            } else {
-                Icon(painterResource(R.drawable.ic_person_filled), null, tint = ZettenColors.Muted, modifier = Modifier.size(24.dp))
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = acc?.username ?: "Adicionar conta",
-                    color = ZettenColors.Text, fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis
+            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                // barrinha da página aberta (desliza)
+                Box(
+                    modifier = Modifier
+                        .offset(y = indicatorY)
+                        .alpha(indicatorAlpha)
+                        .width(3.dp)
+                        .height(22.dp)
+                        .clip(RoundedCornerShape(topEnd = 3.dp, bottomEnd = 3.dp))
+                        .background(Color.White)
                 )
-                Text(
-                    text = if (acc != null) getAccountTypeName(acc) else "Toque para entrar",
-                    color = ZettenColors.Faint, fontSize = 11.sp, maxLines = 1
-                )
+                Column(
+                    modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(RAIL_GAP)
+                ) {
+                    items.forEachIndexed { i, (info, onClick) ->
+                        RailItem(painterResource(info.second), info.third, i == selected, onClick = onClick)
+                    }
+                }
             }
-        }
 
-        //aviso exigido pelos termos adicionais (GPL-3.0 secao 7) do Zalith Launcher 2;
-        //tocar abre os créditos e licenças (direitos autorais que não podem ser removidos)
-        Text(
-            text = "v${ZettenUpdater.currentVersion} · Versão modificada não oficial do Zalith Launcher 2 · Créditos",
-            color = ZettenColors.Faint, fontSize = 9.5.sp, lineHeight = 12.sp,
-            modifier = Modifier
-                .padding(top = 4.dp)
-                .clip(RoundedCornerShape(6.dp))
-                .clickable(onClick = onCredits)
-                .padding(horizontal = 4.dp, vertical = 4.dp)
-        )
+            // Discord
+            RailItem(painterResource(R.drawable.ic_zetten_discord), "Discord", false, tint = Color(0xFF8B93FF)) {
+                runCatching { activity?.openLink(ZETTEN_DISCORD) }.onFailure {
+                    Toast.makeText(context, R.string.zetten_cos_toast_discord, Toast.LENGTH_SHORT).show()
+                }
+            }
+            // créditos e licenças (aviso exigido pelos termos do Zalith Launcher 2)
+            RailItem(painterResource(R.drawable.ic_info_outlined), "Créditos", false, onClick = onCredits)
+            Spacer(Modifier.height(6.dp))
+            // conta
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .border(1.dp, if (page == ZettenPage.ACCOUNTS) ZettenColors.BorderStrong else ZettenColors.Border, RoundedCornerShape(12.dp))
+                    .background(ZettenColors.Surface)
+                    .clickable(onClick = onAccounts),
+                contentAlignment = Alignment.Center
+            ) {
+                val acc = account
+                if (acc != null) {
+                    PlayerFace(account = acc, avatarSize = 28.dp)
+                } else {
+                    Icon(painterResource(R.drawable.ic_person_filled), "Contas", tint = ZettenColors.Muted, modifier = Modifier.size(22.dp))
+                }
+            }
+            Text(
+                "v${ZettenUpdater.currentVersion}", color = ZettenColors.Faint, fontSize = 9.5.sp,
+                modifier = Modifier.padding(top = 6.dp)
+            )
+        }
+        // borda da barra
+        Box(modifier = Modifier.fillMaxHeight().width(1.dp).background(ZettenColors.Border))
     }
 }
 
-@Composable
-private fun NavLabel(text: String) {
-    Text(
-        text = text, color = ZettenColors.Faint, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp,
-        modifier = Modifier.padding(start = 12.dp, top = 14.dp, bottom = 4.dp)
-    )
-}
+private val RAIL_ITEM = 56.dp
+private val RAIL_GAP = 6.dp
 
 @Composable
-private fun NavItem(icon: Painter, text: String, selected: Boolean, onClick: () -> Unit) {
-    Row(
+private fun RailItem(icon: Painter, text: String, selected: Boolean, tint: Color? = null, onClick: () -> Unit) {
+    val bg by animateColorAsState(if (selected) Color(0x16FFFFFF) else Color.Transparent, label = "zetten-rail-bg")
+    val color by animateColorAsState(
+        tint ?: if (selected) ZettenColors.Text else ZettenColors.Muted, label = "zetten-rail-fg"
+    )
+    Column(
         modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .background(if (selected) Color(0x12FFFFFF) else Color.Transparent)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(11.dp)
+            .size(width = 60.dp, height = RAIL_ITEM)
+            .clip(RoundedCornerShape(14.dp))
+            .background(bg)
+            .clickable(onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
     ) {
-        val color = if (selected) ZettenColors.Text else ZettenColors.Muted
-        Icon(icon, null, tint = color, modifier = Modifier.size(18.dp))
-        Text(text, color = color, fontSize = 13.5.sp, fontWeight = FontWeight.Medium)
+        Icon(icon, text, tint = color, modifier = Modifier.size(21.dp))
+        Text(
+            text, color = if (selected) ZettenColors.Text else ZettenColors.Faint, fontSize = 9.5.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1,
+            modifier = Modifier.padding(top = 3.dp)
+        )
     }
 }
 
@@ -239,51 +271,108 @@ fun ZettenHomeScreen(
     }
 
     val acc = account
+    val activity = LocalActivity.current
+    val installing = setup?.installer != null
+    val needsInstall = !refreshing && zetten == null && setup != null
+    val status = when {
+        refreshing -> "Carregando…"
+        installing -> "Instalando o ZETTEN… toque para ver o progresso."
+        zetten == null -> "O ZETTEN ainda não está instalado. Toque em Instalar."
+        acc == null -> "Adicione uma conta para jogar."
+        else -> ""
+    }
+    val play = {
+        when {
+            needsInstall -> setup?.installNow(context)
+            acc == null -> toAccounts()
+            else -> onLaunchGame(zetten)
+        }
+        Unit
+    }
+
+    // entrada da página: sobe e aparece (como no launcher do PC)
+    var shown by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { shown = true }
+    val enter by animateFloatAsState(if (shown) 1f else 0f, animationSpec = tween(380), label = "zetten-home-in")
+
     Column(
         modifier = modifier
             .fillMaxSize()
             .background(ZettenColors.Bg)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp, vertical = 18.dp)
+            .padding(horizontal = 22.dp, vertical = 16.dp)
+            .graphicsLayer { alpha = enter; translationY = (1f - enter) * 24f }
     ) {
-        // destaque
+        // destaque: saudação, nome e JOGAR à esquerda; a capa da versão à direita
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 170.dp)
-                .clip(RoundedCornerShape(20.dp))
-                .border(1.dp, Color(0x12FFFFFF), RoundedCornerShape(20.dp))
+                .clip(RoundedCornerShape(22.dp))
+                .border(1.dp, Color(0x14FFFFFF), RoundedCornerShape(22.dp))
+                .background(ZettenColors.Panel)
         ) {
             Image(
                 painter = painterResource(R.drawable.zetten_bg_waves),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.matchParentSize().alpha(0.9f)
+                modifier = Modifier.matchParentSize().alpha(0.55f)
             )
             Box(
                 modifier = Modifier
                     .matchParentSize()
-                    .background(Brush.horizontalGradient(listOf(Color(0xF0090909), Color(0xB0090909), Color(0x40090909))))
+                    .background(Brush.horizontalGradient(listOf(Color(0xF7090909), Color(0xC8090909), Color(0x80090909))))
             )
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xFF090909)), startY = 120f))
-            )
-            Column(
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(horizontal = 26.dp, vertical = 22.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(20.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(20.dp)
             ) {
-                Text(greeting() + (acc?.let { ", ${it.username}" } ?: ""), color = ZettenColors.Muted, fontSize = 13.sp)
-                Text(
-                    "ZETTEN", color = ZettenColors.Text, fontSize = 48.sp, fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 3.4.sp, lineHeight = 52.sp, modifier = Modifier.padding(top = 4.dp)
-                )
-                Text(
-                    "Client PvP para Minecraft. Toque em Jogar — o app baixa, verifica e otimiza tudo.",
-                    color = Color(0xFFC9C9C9), fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp).width(420.dp)
-                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(greeting() + (acc?.let { ", ${it.username}" } ?: ""), color = ZettenColors.Muted, fontSize = 13.sp)
+                    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            "ZETTEN", color = ZettenColors.Text, fontSize = 44.sp, fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = 3.sp, lineHeight = 48.sp
+                        )
+                        Text(
+                            "CLIENT", color = ZettenColors.Faint, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp,
+                            modifier = Modifier.padding(bottom = 9.dp)
+                        )
+                    }
+                    Text(
+                        "Client PvP para Minecraft. Toque em Jogar — o app baixa, verifica e otimiza tudo.",
+                        color = Color(0xFFC9C9C9), fontSize = 12.5.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 2.dp)
+                    )
+                    Button(
+                        onClick = play,
+                        enabled = !refreshing && (zetten != null || acc == null || needsInstall),
+                        modifier = Modifier.padding(top = 16.dp).fillMaxWidth().height(58.dp),
+                        shape = RoundedCornerShape(15.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color.White,
+                            contentColor = Color(0xFF0A0A0A),
+                            disabledContainerColor = Color(0xFF2A2A2A),
+                            disabledContentColor = ZettenColors.Muted
+                        ),
+                        elevation = ButtonDefaults.buttonElevation(defaultElevation = 6.dp, pressedElevation = 1.dp)
+                    ) {
+                        Icon(painterResource(R.drawable.ic_play_arrow_filled), null, modifier = Modifier.size(22.dp))
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            when {
+                                installing -> "INSTALANDO…"
+                                needsInstall -> "INSTALAR"
+                                acc == null -> "ENTRAR NA CONTA"
+                                else -> "JOGAR"
+                            },
+                            fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 3.sp
+                        )
+                    }
+                    if (status.isNotEmpty()) {
+                        Text(status, color = ZettenColors.Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+                    }
+                }
+                VersionPoster(onClick = play)
             }
         }
 
@@ -291,89 +380,120 @@ fun ZettenHomeScreen(
             modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // jogar
-            ZCard(modifier = Modifier.weight(1f), title = "JOGAR") {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(13.dp))
-                        .border(1.dp, Color(0xB0FFFFFF), RoundedCornerShape(13.dp))
-                        .background(Color(0xFF161616))
-                        .padding(horizontal = 15.dp, vertical = 13.dp),
-                    verticalArrangement = Arrangement.spacedBy(3.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(ZettenSetup.VERSION_NAME, color = ZettenColors.Text, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                        Tag("PVP")
-                    }
-                    Text("A versão do ZETTEN, com OptiFine e os mods do client.", color = ZettenColors.Muted, fontSize = 12.5.sp)
-                    Text("Forge · Minecraft 1.8.9", color = ZettenColors.Faint, fontSize = 11.5.sp)
-                }
-
-                val installing = setup?.installer != null
-                val needsInstall = !refreshing && zetten == null && setup != null
-                val status = when {
-                    refreshing -> "Carregando…"
-                    installing -> "Instalando o ZETTEN… toque para ver o progresso."
-                    zetten == null -> "O ZETTEN ainda não está instalado. Toque em Instalar."
-                    acc == null -> "Adicione uma conta para jogar."
-                    else -> ""
-                }
-
-                Button(
-                    onClick = {
-                        when {
-                            needsInstall -> setup?.installNow(context)
-                            acc == null -> toAccounts()
-                            else -> onLaunchGame(zetten)
-                        }
-                    },
-                    enabled = !refreshing && (zetten != null || acc == null || needsInstall),
-                    modifier = Modifier.fillMaxWidth().padding(top = 14.dp).height(56.dp),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color.White,
-                        contentColor = Color(0xFF0A0A0A),
-                        disabledContainerColor = Color(0xFF2A2A2A),
-                        disabledContentColor = ZettenColors.Muted
-                    )
-                ) {
-                    Icon(painterResource(R.drawable.ic_play_arrow_filled), null, modifier = Modifier.size(22.dp))
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        when {
-                            installing -> "INSTALANDO…"
-                            needsInstall -> "INSTALAR"
-                            acc == null -> "ENTRAR NA CONTA"
-                            else -> "JOGAR"
-                        },
-                        fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.4.sp
-                    )
-                }
-                if (status.isNotEmpty()) {
-                    Text(status, color = ZettenColors.Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+            ZCard(modifier = Modifier.weight(1f), title = "STATUS") {
+                StatusItem(R.drawable.ic_person_filled, "Conta", acc?.let { "${it.username} · ${getAccountTypeName(it)}" } ?: "Nenhuma", null)
+                StatusItem(R.drawable.ic_zetten_cosmetics, "Cosméticos", "$equipped equipados", null)
+                StatusItem(
+                    R.drawable.ic_settings_filled, "OptiFine",
+                    when (optifine) { true -> "Instalado"; false -> "Baixa ao jogar"; null -> "…" },
+                    if (optifine == true) ZettenColors.Ok else ZettenColors.Warn
+                )
+                StatusItem(R.drawable.ic_home_filled, "App", "v${ZettenUpdater.currentVersion}", null)
+                Row(modifier = Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SmallButton("Cosméticos", onClick = toCosmetics)
+                    SmallButton("Contas", onClick = toAccounts)
+                    SmallButton("Pasta", onClick = openFolder)
                 }
             }
+            DiscordCard(modifier = Modifier.width(300.dp)) { runCatching { activity?.openLink(ZETTEN_DISCORD) } }
+        }
 
-            Column(modifier = Modifier.width(290.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                ZCard(modifier = Modifier.fillMaxWidth(), title = "STATUS") {
-                    StatusItem(R.drawable.ic_person_filled, "Conta", acc?.let { "${it.username} · ${getAccountTypeName(it)}" } ?: "Nenhuma", null)
-                    StatusItem(R.drawable.ic_zetten_cosmetics, "Cosméticos", "$equipped equipados", null)
-                    StatusItem(
-                        R.drawable.ic_settings_filled, "OptiFine",
-                        when (optifine) { true -> "Instalado"; false -> "Baixa ao jogar"; null -> "…" },
-                        if (optifine == true) ZettenColors.Ok else ZettenColors.Warn
-                    )
-                    StatusItem(R.drawable.ic_home_filled, "App", "v${ZettenUpdater.currentVersion}", null)
-                }
-                ZCard(modifier = Modifier.fillMaxWidth(), title = "ATALHOS") {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SmallButton("Cosméticos", onClick = toCosmetics)
-                        SmallButton("Contas", onClick = toAccounts)
-                        SmallButton("Pasta", onClick = openFolder)
-                    }
-                }
+        //aviso exigido pelos termos adicionais (GPL-3.0 secao 7) do Zalith Launcher 2
+        Text(
+            text = "ZETTEN v${ZettenUpdater.currentVersion} · Versão modificada não oficial do Zalith Launcher 2 · créditos e licenças no ícone ⓘ da barra",
+            color = ZettenColors.Faint, fontSize = 10.sp, lineHeight = 13.sp,
+            modifier = Modifier.padding(top = 14.dp, start = 4.dp)
+        )
+    }
+}
+
+/** Capa da versão no estilo "pôster" (como no launcher do PC). */
+@Composable
+private fun VersionPoster(onClick: () -> Unit) {
+    Column(modifier = Modifier.width(190.dp)) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(142.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .border(1.5.dp, Color(0xCCFFFFFF), RoundedCornerShape(16.dp))
+                .clickable(onClick = onClick)
+        ) {
+            Image(
+                painter = painterResource(R.drawable.zetten_cover_189),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.matchParentSize()
+            )
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xD0000000)), startY = 160f))
+            )
+            Text(
+                "PVP", color = Color(0xFF0A0A0A), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.8.sp,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(9.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(Color.White)
+                    .padding(horizontal = 7.dp, vertical = 2.dp)
+            )
+        }
+        Row(modifier = Modifier.padding(top = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(ZettenSetup.VERSION_NAME, color = ZettenColors.Text, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, maxLines = 1)
+                Text("OptiFine · Minecraft 1.8.9", color = ZettenColors.Faint, fontSize = 11.sp, maxLines = 1)
             }
+            Box(
+                modifier = Modifier
+                    .size(26.dp)
+                    .clip(RoundedCornerShape(7.dp))
+                    .background(Color.White)
+                    .clickable(onClick = onClick),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(painterResource(R.drawable.ic_play_arrow_filled), "Jogar", tint = Color(0xFF0A0A0A), modifier = Modifier.size(16.dp))
+            }
+        }
+    }
+}
+
+/** Cartão do Discord oficial (como no launcher do PC). */
+@Composable
+private fun DiscordCard(modifier: Modifier = Modifier, onOpen: () -> Unit) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(15.dp))
+            .border(1.dp, Color(0x335865F2), RoundedCornerShape(15.dp))
+            .background(Brush.verticalGradient(listOf(Color(0xFF15162A), ZettenColors.Surface)))
+            .padding(horizontal = 18.dp, vertical = 16.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(
+                modifier = Modifier.size(42.dp).clip(RoundedCornerShape(12.dp)).background(Color.White),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(painterResource(R.drawable.ic_zetten_discord), null, tint = Color(0xFF5865F2), modifier = Modifier.size(24.dp))
+            }
+            Column {
+                Text("Discord Oficial", color = ZettenColors.Text, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Text("discord.gg/vFxeCNruM9", color = ZettenColors.Faint, fontSize = 11.5.sp)
+            }
+        }
+        Text(
+            "Suporte rápido, novos cosméticos, changelogs e sorteios.",
+            color = ZettenColors.Muted, fontSize = 12.5.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 12.dp)
+        )
+        Button(
+            onClick = onOpen,
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp).height(42.dp),
+            shape = RoundedCornerShape(11.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF0A0A0A))
+        ) {
+            Icon(painterResource(R.drawable.ic_zetten_discord), null, modifier = Modifier.size(17.dp))
+            Spacer(Modifier.width(8.dp))
+            Text("Entrar no Discord", fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
         }
     }
 }

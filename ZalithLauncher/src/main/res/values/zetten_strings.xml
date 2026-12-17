@@ -35,6 +35,9 @@
     <string name="zetten_cos_slot_badge" translatable="false">Ícone no nome</string>
     <string name="zetten_cos_locked" translatable="false">Bloqueado</string>
     <string name="zetten_cos_checking" translatable="false">Verificando…</string>
+    <string name="zetten_cos_empty_title" translatable="false">Nenhum cosmético ainda</string>
+    <string name="zetten_cos_empty_sub" translatable="false">Os cosméticos são dados pelos donos do ZETTEN ou comprados na loja do site.</string>
+    <string name="zetten_cos_toast_discord" translatable="false">Não deu para abrir o Discord.</string>
     <string name="zetten_cos_locked_hint" translatable="false">Sua conta não tem este item. Os cosméticos são dados pelo admin do ZETTEN.</string>
 
     <!-- Login da Microsoft (modo live) -->

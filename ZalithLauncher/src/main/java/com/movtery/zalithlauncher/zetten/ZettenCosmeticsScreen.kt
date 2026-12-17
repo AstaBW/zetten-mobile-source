@@ -5,6 +5,10 @@
 
 package com.movtery.zalithlauncher.zetten
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.movtery.zalithlauncher.game.account.Account
+import com.movtery.zalithlauncher.game.account.isMicrosoftAccount
 import android.widget.Toast
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
@@ -90,6 +94,16 @@ object ZettenCosmetics {
 
     private const val INVENTORY_URL = "https://zetten-cloud.zetten-cloud.workers.dev/inventory"
 
+    /** Contas originais donas do ZETTEN (as mesmas do launcher do PC, do jogo e do servidor). */
+    private val OWNERS = setOf("b6db5f9866c1405e8a6f3b0f60795419", "dbaed144aca3407f9ab132fbf0a04c8c")
+
+    /** Conta dona: tem todos os itens (inclusive os que o servidor ainda não conhece). */
+    fun isOwner(account: Account?): Boolean =
+        account != null && account.isMicrosoftAccount() && account.profileId.replace("-", "").lowercase() in OWNERS
+
+    /** Todos os itens do catálogo do app. */
+    fun allItems(): Set<String> = CATALOG.map { it.id }.toSet()
+
     fun file(): File = File(ZettenSetup.gameDir(), "config/zetten/cosmetics.json")
 
     internal fun isValid(id: String, slot: String) = CATALOG.any { it.id == id && it.slot == slot }
@@ -165,6 +179,7 @@ private val CATALOG = listOf(
     CosmeticItem("wings_black", "wings", "Asas pretas", R.drawable.zetten_cos_wing_black),
     CosmeticItem("wings_angel", "wings", "Asas de Anjo", R.drawable.zetten_cos_wing_angel),
     CosmeticItem("wings_demon", "wings", "Asas Demoníacas", R.drawable.zetten_cos_wing_demon),
+    CosmeticItem("wings_cherub", "wings", "Asas de Querubim", R.drawable.zetten_cos_wing_cherub),
     CosmeticItem("headband_jesus", "head", "Bandana 100% Jesus", R.drawable.zetten_cos_preview_headband_jesus),
     CosmeticItem("headband_zetten", "head", "Bandana 絶天", R.drawable.zetten_cos_preview_headband_zetten),
     CosmeticItem("horns_black", "head", "Chifres", R.drawable.zetten_cos_preview_horns_black),
@@ -200,8 +215,13 @@ fun ZettenCosmeticsScreen(
     var owned by remember { mutableStateOf<Set<String>?>(null) }
     val account by AccountsManager.currentAccountFlow.collectAsStateWithLifecycle()
     val nick = account?.username
-    LaunchedEffect(nick) {
-        owned = if (nick.isNullOrBlank()) setOf("badge") else ZettenCosmetics.fetchOwned(nick)
+    val owner = ZettenCosmetics.isOwner(account)
+    LaunchedEffect(nick, owner) {
+        owned = when {
+            owner -> ZettenCosmetics.allItems()
+            nick.isNullOrBlank() -> setOf("badge")
+            else -> ZettenCosmetics.fetchOwned(nick)
+        }
     }
 
     fun toggle(slotIndex: Int, id: String) {
@@ -243,7 +263,40 @@ fun ZettenCosmeticsScreen(
                     modifier = Modifier.alpha(0.8f)
                 )
 
+                //Só aparece o que a conta tem (igual ao jogo e ao launcher do PC)
+                val have = owned
+                if (have == null) {
+                    Text(
+                        text = stringResource(R.string.zetten_cos_checking),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(top = 18.dp).alpha(0.7f)
+                    )
+                }
+                val mine = CATALOG.filter { item ->
+                    val slotIndex = ZettenCosmetics.SLOTS.indexOf(item.slot)
+                    item.id == "badge" || have?.contains(item.id) == true || equipped.getOrNull(slotIndex) == item.id
+                }
+                if (have != null && mine.none { it.id != "badge" }) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 18.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .border(1.dp, ZettenColors.Border, RoundedCornerShape(16.dp))
+                            .padding(horizontal = 18.dp, vertical = 22.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(stringResource(R.string.zetten_cos_empty_title), color = ZettenColors.Text, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Text(
+                            stringResource(R.string.zetten_cos_empty_sub), color = ZettenColors.Muted, fontSize = 12.5.sp,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                    }
+                }
+
                 ZettenCosmetics.SLOTS.forEachIndexed { slotIndex, slot ->
+                    val slotItems = mine.filter { it.slot == slot }
+                    if (slotItems.isEmpty()) return@forEachIndexed
                     Text(
                         text = stringResource(SLOT_NAMES[slotIndex]).uppercase(),
                         style = MaterialTheme.typography.labelMedium,
@@ -257,22 +310,14 @@ fun ZettenCosmeticsScreen(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         contentPadding = PaddingValues(end = 12.dp)
                     ) {
-                        items(CATALOG.filter { it.slot == slot }, key = { it.id }) { item ->
+                        items(slotItems, key = { it.id }) { item ->
                             val on = equipped[slotIndex] == item.id
-                            val owns = item.id == "badge" || owned?.contains(item.id) == true
                             CosmeticCard(
                                 item = item,
                                 equipped = on,
-                                //equipado de antes: deixa desequipar
-                                locked = !owns && !on,
-                                checking = owned == null,
-                                onClick = {
-                                    if (!owns && !on) {
-                                        Toast.makeText(context, R.string.zetten_cos_locked_hint, Toast.LENGTH_LONG).show()
-                                    } else {
-                                        toggle(slotIndex, item.id)
-                                    }
-                                }
+                                locked = false,
+                                checking = false,
+                                onClick = { toggle(slotIndex, item.id) }
                             )
                         }
                     }

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ZETTEN: ícone do Discord (mesmo desenho do launcher do PC, icons.css) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M19.3,5.3A16.6,16.6 0,0 0,15.2 4l-0.5,1a15.4,15.4 0,0 0,-5.4 0l-0.5,-1a16.6,16.6 0,0 0,-4.1 1.3C2.1,9.2 1.4,13 1.7,16.7A16.7,16.7 0,0 0,6.8 19.3l1.1,-1.7a10.8,10.8 0,0 1,-1.7 -0.8l0.4,-0.3a11.9,11.9 0,0 0,10.8 0l0.4,0.3c-0.5,0.3 -1.1,0.6 -1.7,0.8l1.1,1.7a16.6,16.6 0,0 0,5.1 -2.6c0.4,-4.3 -0.7,-8 -3,-11.4zM8.7,14.5c-1,0 -1.8,-0.9 -1.8,-2s0.8,-2 1.8,-2 1.8,0.9 1.8,2 -0.8,2 -1.8,2zM15.3,14.5c-1,0 -1.8,-0.9 -1.8,-2s0.8,-2 1.8,-2 1.8,0.9 1.8,2 -0.8,2 -1.8,2z" />
+</vector>
