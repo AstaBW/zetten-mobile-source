@@ -1081,6 +1081,17 @@ private fun MouseControlLayout(
                     CallbackBridge.putMouseEvent(capturedLongPressMouseAction, false)
                 }
             },
+            // ZETTEN: segundo dedo enquanto o primeiro mira = clique na hora (hit e CPS contam)
+            onCapturedExtraPointerDown = {
+                if (ControlSettings.gestureControl.flow.value) {
+                    CallbackBridge.putMouseEvent(capturedTapMouseAction, true)
+                }
+            },
+            onCapturedExtraPointerUp = {
+                if (ControlSettings.gestureControl.flow.value) {
+                    CallbackBridge.putMouseEvent(capturedTapMouseAction, false)
+                }
+            },
             onPointerMove = { pos ->
                 val gamePosition = displayLayoutState.current.mapToGame(pos)
                 CallbackBridge.sendCursorPos(gamePosition.x, gamePosition.y)

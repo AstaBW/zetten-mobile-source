@@ -166,12 +166,12 @@ object ControlSettings : SettingsRegistry() {
     /**
      * 手势控制
      */
-    val gestureControl = boolSetting("gestureControl", false)
+    val gestureControl = boolSetting("gestureControl", true) // ZETTEN: tocar na tela já bate
 
     /**
      * 手势控制点击时触发的鼠标按钮
      */
-    val gestureTapMouseAction = enumSetting("gestureTapMouseAction", GestureActionType.MOUSE_RIGHT)
+    val gestureTapMouseAction = enumSetting("gestureTapMouseAction", GestureActionType.MOUSE_LEFT) // ZETTEN: toque = ataque
 
     /**
      * 手势控制长按时触发的鼠标按钮

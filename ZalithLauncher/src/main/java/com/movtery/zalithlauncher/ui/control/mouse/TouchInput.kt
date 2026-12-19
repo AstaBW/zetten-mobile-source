@@ -164,6 +164,8 @@ fun TouchpadLayout(
     onReleasePointer: (PointerId) -> Unit = {},
     enableScrollGesture: Boolean = false,
     onScrollGesture: (Offset) -> Unit = {},
+    onExtraPointerDown: () -> Unit = {},
+    onExtraPointerUp: () -> Unit = {},
     inputChange: Array<out Any> = arrayOf(Unit),
     requestFocusKey: Any? = null
 ) {
@@ -184,6 +186,8 @@ fun TouchpadLayout(
     val currentOnPointerMove by rememberUpdatedState(onPointerMove)
     val currentEnableScrollGesture by rememberUpdatedState(enableScrollGesture)
     val currentOnScrollGesture by rememberUpdatedState(onScrollGesture)
+    val currentOnExtraPointerDown by rememberUpdatedState(onExtraPointerDown)
+    val currentOnExtraPointerUp by rememberUpdatedState(onExtraPointerUp)
     val currentScrollGestureDistancePx by rememberUpdatedState(
         with(LocalDensity.current) { SCROLL_GESTURE_SCROLL_DISTANCE.toPx() }
     )
@@ -214,9 +218,18 @@ fun TouchpadLayout(
                     var scrollGestureRemainder = Offset.Zero
                     /** 活跃指针的按下时间，用于判定双指是否几乎同时按下 */
                     var activePointerDownTime = 0L
+                    /**
+                     * ZETTEN: dedos extras no modo de jogo (mouse capturado). Enquanto um dedo mira,
+                     * outro dedo que encosta já clica (aperta ao encostar, solta ao levantar), mesmo
+                     * se mexer. Antes só o primeiro dedo clicava, e só ao soltar parado: no PvP o
+                     * hit e o CPS do toque se perdiam.
+                     */
+                    val extraClickPointers = mutableSetOf<PointerId>()
 
                     /** 清除鼠标触摸层的状态 */
                     fun resetTouchState() {
+                        if (extraClickPointers.isNotEmpty()) currentOnExtraPointerUp()
+                        extraClickPointers.clear()
                         activePointer = null
                         dragStates.clear()
                         longPressJobs.values.forEach { it.cancel() }
@@ -299,6 +312,14 @@ fun TouchpadLayout(
                                                 //点击模式下，如果触摸，无论如何都应该更新指针位置
                                                 currentOnPointerMove(change.position, false)
                                             }
+                                        } else if (currentCursorMode == CURSOR_DISABLED && activePointer != null && !change.isConsumed) {
+                                            if (pointerId !in occupiedPointers) {
+                                                onOccupiedPointer(pointerId)
+                                                occupiedPointers.add(pointerId)
+                                            }
+                                            if (extraClickPointers.isEmpty()) currentOnExtraPointerDown()
+                                            extraClickPointers.add(pointerId)
+                                            change.consume()
                                         } else if (currentEnableScrollGesture && scrollGesturePointers.isEmpty() && !change.isConsumed) {
                                             //尝试与已按下的指针组成双指滑动滚动手势
                                             //两根指针都不能来源于控制布局，需几乎同时按下，且第一根指针尚未开始拖动虚拟鼠标
@@ -429,6 +450,15 @@ fun TouchpadLayout(
 
                                         longPressJobs.remove(pointerId)?.cancel()
                                         val dragState = dragStates.remove(pointerId)
+
+                                        if (extraClickPointers.remove(pointerId)) {
+                                            if (extraClickPointers.isEmpty()) currentOnExtraPointerUp()
+                                            if (pointerId in occupiedPointers) {
+                                                occupiedPointers.remove(pointerId)
+                                                onReleasePointer(pointerId)
+                                            }
+                                            return@forEach
+                                        }
 
                                         if (pointerId in scrollGesturePointers) {
                                             //滚动手势的指针抬起，直接结束手势，不触发点击

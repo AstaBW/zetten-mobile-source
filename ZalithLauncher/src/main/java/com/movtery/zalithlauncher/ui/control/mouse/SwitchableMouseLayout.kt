@@ -98,6 +98,8 @@ fun SwitchableMouseLayout(
     onLongPressEnd: () -> Unit = {},
     onCapturedLongPress: () -> Unit = {},
     onCapturedLongPressEnd: () -> Unit = {},
+    onCapturedExtraPointerDown: () -> Unit = {},
+    onCapturedExtraPointerUp: () -> Unit = {},
     onPointerMove: (Offset) -> Unit = {},
     onCapturedMove: (Offset) -> Unit = {},
     onMouseScroll: (Offset) -> Unit = {},
@@ -238,6 +240,8 @@ fun SwitchableMouseLayout(
 
         TouchpadLayout(
             modifier = Modifier.fillMaxSize(),
+            onExtraPointerDown = onCapturedExtraPointerDown,
+            onExtraPointerUp = onCapturedExtraPointerUp,
             controlMode = if (cursorMode == CURSOR_ENABLED) {
                 controlMode
             } else {
