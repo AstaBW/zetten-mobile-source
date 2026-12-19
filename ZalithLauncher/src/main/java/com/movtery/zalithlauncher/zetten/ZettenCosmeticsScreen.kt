@@ -173,6 +173,7 @@ object ZettenCosmetics {
 private val CATALOG = listOf(
     CosmeticItem("cape_white_girl", "cape", "White Girl", R.drawable.zetten_cos_preview_cape_white_girl),
     CosmeticItem("cape_natsuki", "cape", "Natsuki", R.drawable.zetten_cos_preview_cape_natsuki),
+    CosmeticItem("cape_scorpion_tail", "cape", "Scorpion tail", R.drawable.zetten_cos_preview_cape_scorpion_tail),
     CosmeticItem("cape_clover", "cape", "Clover", R.drawable.zetten_cos_preview_cape_clover),
     CosmeticItem("cape_neymar", "cape", "Neymar", R.drawable.zetten_cos_preview_cape_neymar),
     CosmeticItem("cape_custom", "cape", "Capa Personalizada", R.drawable.zetten_cos_preview_cape_custom),
