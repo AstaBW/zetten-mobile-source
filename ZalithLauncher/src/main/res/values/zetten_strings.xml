@@ -31,6 +31,7 @@
     <string name="zetten_cos_slot_cape" translatable="false">Capa</string>
     <string name="zetten_cos_slot_wings" translatable="false">Asas</string>
     <string name="zetten_cos_slot_head" translatable="false">Cabeça</string>
+    <string name="zetten_cos_slot_headband" translatable="false">Bandanas</string>
     <string name="zetten_cos_slot_pet" translatable="false">Pet</string>
     <string name="zetten_cos_slot_badge" translatable="false">Ícone no nome</string>
     <string name="zetten_cos_locked" translatable="false">Bloqueado</string>

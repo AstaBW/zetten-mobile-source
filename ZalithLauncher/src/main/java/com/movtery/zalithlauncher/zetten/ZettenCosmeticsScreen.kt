@@ -87,10 +87,11 @@ private data class CosmeticItem(
  * `CosmeticCatalog` do client.
  */
 object ZettenCosmetics {
-    val SLOTS = listOf("cape", "wings", "head", "pet", "badge")
+    /** Bandana tem lugar próprio: dá para usar junto com chifres, auréola ou orelhas. */
+    val SLOTS = listOf("cape", "wings", "head", "headband", "pet", "badge")
 
     /** Padrão de quem nunca escolheu (igual ao do jogo e do launcher do PC). */
-    val DEFAULTS = listOf("cape_white_girl", "wings_black", "", "", "badge")
+    val DEFAULTS = listOf("cape_white_girl", "wings_black", "", "", "", "badge")
 
     private const val INVENTORY_URL = "https://zetten-cloud.zetten-cloud.workers.dev/inventory"
 
@@ -124,6 +125,9 @@ object ZettenCosmetics {
                     v.toString().takeIf { isValid(it, slot) } ?: ""
                 }
             }
+            //até a 2.1.0 a bandana ficava em "head": vai para o lugar dela
+            val head = o.optString("head")
+            if (!o.has("headband") && isValid(head, "headband")) equipped[SLOTS.indexOf("headband")] = head
         }.onFailure { e ->
             Logger.warning(TAG, "Invalid cosmetics.json, using defaults", e)
         }
@@ -183,8 +187,8 @@ private val CATALOG = listOf(
     CosmeticItem("wings_angel", "wings", "Asas de Anjo", R.drawable.zetten_cos_wing_angel),
     CosmeticItem("wings_demon", "wings", "Asas Demoníacas", R.drawable.zetten_cos_wing_demon),
     CosmeticItem("wings_cherub", "wings", "Asas de Querubim", R.drawable.zetten_cos_wing_cherub),
-    CosmeticItem("headband_jesus", "head", "Bandana 100% Jesus", R.drawable.zetten_cos_preview_headband_jesus),
-    CosmeticItem("headband_zetten", "head", "Bandana 絶天", R.drawable.zetten_cos_preview_headband_zetten),
+    CosmeticItem("headband_jesus", "headband", "Bandana 100% Jesus", R.drawable.zetten_cos_preview_headband_jesus),
+    CosmeticItem("headband_zetten", "headband", "Bandana 絶天", R.drawable.zetten_cos_preview_headband_zetten),
     CosmeticItem("horns_black", "head", "Chifres", R.drawable.zetten_cos_preview_horns_black),
     CosmeticItem("halo_gold", "head", "Auréola Dourada", R.drawable.zetten_cos_preview_halo_gold),
     CosmeticItem("ears_bunny", "head", "Orelhas de Coelho", R.drawable.zetten_cos_preview_ears_bunny),
@@ -199,6 +203,7 @@ private val SLOT_NAMES = listOf(
     R.string.zetten_cos_slot_cape,
     R.string.zetten_cos_slot_wings,
     R.string.zetten_cos_slot_head,
+    R.string.zetten_cos_slot_headband,
     R.string.zetten_cos_slot_pet,
     R.string.zetten_cos_slot_badge
 )

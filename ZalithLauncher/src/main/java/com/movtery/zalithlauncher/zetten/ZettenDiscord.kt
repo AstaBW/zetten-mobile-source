@@ -26,7 +26,7 @@ object ZettenDiscord {
      * (o card ficava sem ícone para os outros). Link de site comum funciona em todos os tamanhos.
      */
     private const val LOGO_URL =
-        "https://zetten.zetten-cloud.workers.dev/assets/discord-logo.png"
+        "https://zetten.zetten-cloud.workers.dev/assets/discord-logo.png?v=4" // ?v: o Discord guarda a imagem pelo link
 
     private var ready = false
     private var active = false
