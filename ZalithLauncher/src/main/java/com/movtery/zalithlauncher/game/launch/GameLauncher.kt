@@ -259,9 +259,33 @@ class GameLauncher(
 
     override fun progressFinalUserArgs(args: MutableList<String>, ramAllocation: Int) {
         super.progressFinalUserArgs(args, version.getRamAllocation(activity))
+        if (isZetten() && runtime.javaVersion == 8) addZettenGcArgs(args)
         if (Renderers.isCurrentRendererValid()) {
             args.add("-Dorg.lwjgl.opengl.libname=${getGameRendererLibrary(version, configuredRenderer)}")
         }
+    }
+
+    private fun isZetten() = version.getVersionName() == com.movtery.zalithlauncher.zetten.ZettenSetup.VERSION_NAME
+
+    /**
+     * ZETTEN: o Java 8 limpa a memória parando o jogo inteiro de uma vez (ParallelGC). O G1 faz o
+     * mesmo trabalho em paradas menores, o que pesa mais quando o celular também está gravando a
+     * tela. Quem escolheu outro coletor nas opções do Java continua com o dele.
+     */
+    private fun addZettenGcArgs(args: MutableList<String>) {
+        if (args.any { it.matches(Regex("-XX:\\+Use\\w+GC")) }) return
+        args.addAll(
+            0,
+            listOf(
+                "-XX:+IgnoreUnrecognizedVMOptions",
+                "-XX:+UnlockExperimentalVMOptions",
+                "-XX:+UseG1GC",
+                "-XX:G1NewSizePercent=20",
+                "-XX:G1ReservePercent=15",
+                "-XX:MaxGCPauseMillis=30",
+                "-XX:G1HeapRegionSize=4M",
+            )
+        )
     }
 
     private suspend fun launchGame(
@@ -367,6 +391,10 @@ class GameLauncher(
      * 如果版本未设置或环境失效，则根据全局设置、内置环境或自动选择
      */
     private fun getRuntime(): String {
+        // ZETTEN: o Forge do 1.8.9 só abre no Java 8 (no 17 ele fecha na hora), então a escolha
+        // de Java das configurações não vale para esta versão
+        if (isZetten() && RuntimesManager.isRuntimeExists(Jre.JRE_8.jreName)) return Jre.JRE_8.jreName
+
         val versionRuntime = version.getJavaRuntime()
         var runtime = versionRuntime.ifEmpty { GameSettings.javaRuntime.getValue() }
 
