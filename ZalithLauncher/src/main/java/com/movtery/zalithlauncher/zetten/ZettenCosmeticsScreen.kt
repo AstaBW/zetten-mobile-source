@@ -180,6 +180,9 @@ private val CATALOG = listOf(
     CosmeticItem("cape_scorpion_tail", "cape", "Scorpion tail", R.drawable.zetten_cos_preview_cape_scorpion_tail),
     CosmeticItem("cape_ghost_face", "cape", "Ghost Face", R.drawable.zetten_cos_preview_cape_ghost_face),
     CosmeticItem("cape_neon_oni", "cape", "Neon Oni", R.drawable.zetten_cos_preview_cape_neon_oni),
+    CosmeticItem("cape_aoi", "cape", "Aoi", R.drawable.zetten_cos_preview_cape_aoi),
+    CosmeticItem("cape_akuma", "cape", "Quinta Folha", R.drawable.zetten_cos_preview_cape_akuma),
+    CosmeticItem("cape_sunflower", "cape", "Girassol 39", R.drawable.zetten_cos_preview_cape_sunflower),
     CosmeticItem("cape_clover", "cape", "Clover", R.drawable.zetten_cos_preview_cape_clover),
     CosmeticItem("cape_neymar", "cape", "Neymar", R.drawable.zetten_cos_preview_cape_neymar),
     CosmeticItem("cape_custom", "cape", "Capa Personalizada", R.drawable.zetten_cos_preview_cape_custom),
@@ -189,6 +192,7 @@ private val CATALOG = listOf(
     CosmeticItem("wings_cherub", "wings", "Asas de Querubim", R.drawable.zetten_cos_wing_cherub),
     CosmeticItem("headband_jesus", "headband", "Bandana 100% Jesus", R.drawable.zetten_cos_preview_headband_jesus),
     CosmeticItem("headband_zetten", "headband", "Bandana 絶天", R.drawable.zetten_cos_preview_headband_zetten),
+    CosmeticItem("headband_akuma", "headband", "Bandana Akuma", R.drawable.zetten_cos_preview_headband_akuma),
     CosmeticItem("horns_black", "head", "Chifres", R.drawable.zetten_cos_preview_horns_black),
     CosmeticItem("halo_gold", "head", "Auréola Dourada", R.drawable.zetten_cos_preview_halo_gold),
     CosmeticItem("ears_bunny", "head", "Orelhas de Coelho", R.drawable.zetten_cos_preview_ears_bunny),
@@ -197,6 +201,7 @@ private val CATALOG = listOf(
     CosmeticItem("badge", "badge", "ZETTEN", R.drawable.zetten_cos_badge),
     CosmeticItem("badge_tiktok", "badge", "TikTok", R.drawable.zetten_cos_badge_tiktok),
     CosmeticItem("badge_youtube", "badge", "YouTube", R.drawable.zetten_cos_badge_youtube),
+    CosmeticItem("badge_owner", "badge", "Dono", R.drawable.zetten_cos_badge_owner), //só as contas donas têm
 )
 
 private val SLOT_NAMES = listOf(
