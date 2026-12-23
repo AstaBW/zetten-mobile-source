@@ -198,6 +198,7 @@ private val CATALOG = listOf(
     CosmeticItem("ears_bunny", "head", "Orelhas de Coelho", R.drawable.zetten_cos_preview_ears_bunny),
     CosmeticItem("pet_mini", "pet", "Mini Você", R.drawable.zetten_cos_preview_pet_mini),
     CosmeticItem("pet_bat", "pet", "Morcego", R.drawable.zetten_cos_preview_pet_bat),
+    CosmeticItem("pet_bell", "pet", "Bell", R.drawable.zetten_cos_preview_pet_bell),
     CosmeticItem("badge", "badge", "ZETTEN", R.drawable.zetten_cos_badge),
     CosmeticItem("badge_tiktok", "badge", "TikTok", R.drawable.zetten_cos_badge_tiktok),
     CosmeticItem("badge_youtube", "badge", "YouTube", R.drawable.zetten_cos_badge_youtube),
