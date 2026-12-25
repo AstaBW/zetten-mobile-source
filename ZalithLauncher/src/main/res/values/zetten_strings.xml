@@ -33,6 +33,7 @@
     <string name="zetten_cos_slot_head" translatable="false">Cabeça</string>
     <string name="zetten_cos_slot_headband" translatable="false">Bandanas</string>
     <string name="zetten_cos_slot_pet" translatable="false">Pet</string>
+    <string name="zetten_cos_slot_aura" translatable="false">Aura</string>
     <string name="zetten_cos_slot_badge" translatable="false">Ícone no nome</string>
     <string name="zetten_cos_locked" translatable="false">Bloqueado</string>
     <string name="zetten_cos_checking" translatable="false">Verificando…</string>
@@ -40,6 +41,11 @@
     <string name="zetten_cos_empty_sub" translatable="false">Os cosméticos são dados pelos donos do ZETTEN ou comprados na loja do site.</string>
     <string name="zetten_cos_toast_discord" translatable="false">Não deu para abrir o Discord.</string>
     <string name="zetten_cos_locked_hint" translatable="false">Sua conta não tem este item. Os cosméticos são dados pelo admin do ZETTEN.</string>
+
+    <!-- Música -->
+    <string name="zetten_music_title" translatable="false">Música no jogo (ZETTEN)</string>
+    <string name="zetten_music_on" translatable="false">Liberada. Ligue o mod Música dentro do jogo. Toque aqui para tirar o acesso.</string>
+    <string name="zetten_music_off" translatable="false">Toque para liberar. O Android chama isso de \"acesso às notificações\", mas o ZETTEN só usa para ver e controlar a música: não lê notificação nenhuma. Se aparecer \"configuração restrita\", abra as informações do app, toque nos três pontinhos e permita.</string>
 
     <!-- Login da Microsoft (modo live) -->
     <string name="zetten_ms_login_waiting" translatable="false">Entre na sua conta Microsoft na página que abriu…</string>

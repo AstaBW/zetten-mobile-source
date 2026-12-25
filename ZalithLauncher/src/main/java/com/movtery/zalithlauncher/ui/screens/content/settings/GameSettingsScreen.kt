@@ -29,7 +29,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -37,6 +40,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.game.multirt.RuntimesManager
 import com.movtery.zalithlauncher.game.plugin.natives.NativePlugin
@@ -65,6 +69,7 @@ import com.movtery.zalithlauncher.ui.screens.content.settings.layouts.TextInputS
 import com.movtery.zalithlauncher.utils.platform.getMaxMemoryForSettings
 import com.movtery.zalithlauncher.viewmodel.EventViewModel
 import com.movtery.zalithlauncher.viewmodel.sendDLPlugin
+import com.movtery.zalithlauncher.zetten.ZettenMusic
 
 @Composable
 fun GameSettingsScreen(
@@ -84,6 +89,17 @@ fun GameSettingsScreen(
                 .padding(all = 12.dp),
             isVisible = isVisible
         ) {
+            //ZETTEN: liberar a música para o mod Música
+            AnimatedItem { ctx ->
+                SettingsCardColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .animated(ctx)
+                ) {
+                    ZettenMusicCard()
+                }
+            }
+
             AnimatedItem { ctx ->
                 SettingsCardColumn(
                     modifier = Modifier
@@ -284,6 +300,25 @@ fun GameSettingsScreen(
     }
 }
 
+
+/** ZETTEN: abre a tela do Android que libera a música e mostra se já está liberada. */
+@Composable
+private fun ZettenMusicCard() {
+    val context = LocalContext.current
+    var allowed by remember { mutableStateOf(ZettenMusic.allowed(context)) }
+    // A pessoa libera numa tela do Android e volta: confere de novo
+    LifecycleResumeEffect(Unit) {
+        allowed = ZettenMusic.allowed(context)
+        onPauseOrDispose {}
+    }
+    SettingsCard(
+        modifier = Modifier.fillMaxWidth(),
+        position = CardPosition.Single,
+        title = stringResource(R.string.zetten_music_title),
+        summary = stringResource(if (allowed) R.string.zetten_music_on else R.string.zetten_music_off),
+        onClick = { ZettenMusic.openSettings(context) }
+    )
+}
 
 @Composable
 private fun NativePluginSummaryLayout(plugin: NativePlugin) {

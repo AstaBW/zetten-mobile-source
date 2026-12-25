@@ -260,6 +260,8 @@ class GameLauncher(
     override fun progressFinalUserArgs(args: MutableList<String>, ramAllocation: Int) {
         super.progressFinalUserArgs(args, version.getRamAllocation(activity))
         if (isZetten() && runtime.javaVersion == 8) addZettenGcArgs(args)
+        // ZETTEN: a pasta por onde o app conta ao jogo qual música está tocando
+        if (isZetten()) args.add("-Dzetten.music.dir=${com.movtery.zalithlauncher.zetten.ZettenMusic.dir(activity).absolutePath}")
         if (Renderers.isCurrentRendererValid()) {
             args.add("-Dorg.lwjgl.opengl.libname=${getGameRendererLibrary(version, configuredRenderer)}")
         }

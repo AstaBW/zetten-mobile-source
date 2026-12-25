@@ -200,6 +200,20 @@
                 android:value="Running the game engine and maintaining game process" />
         </service>
 
+        <!-- ZETTEN: só dá ao app o direito de ver a música que toca (mod Música). Não lê notificação nenhuma. -->
+        <service
+            android:name=".zetten.ZettenMusicAccess"
+            android:label="@string/zetten_music_title"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
+            android:exported="true">
+            <meta-data
+                android:name="android.service.notification.disabled_filter_types"
+                android:value="conversations|alerting|ongoing|silent" />
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
         <service
             android:name=".terracotta.TerracottaVPNService"
             android:permission="android.permission.BIND_VPN_SERVICE"

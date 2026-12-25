@@ -87,11 +87,16 @@ private data class CosmeticItem(
  * `CosmeticCatalog` do client.
  */
 object ZettenCosmetics {
-    /** Bandana tem lugar próprio: dá para usar junto com chifres, auréola ou orelhas. */
-    val SLOTS = listOf("cape", "wings", "head", "headband", "pet", "badge")
+    /**
+     * Bandana tem lugar próprio: dá para usar junto com chifres, auréola ou orelhas. "pet2" é o Liebe quando a
+     * Bell também está equipada: os únicos pets que se usam juntos. "aura" é o efeito no pé.
+     */
+    val SLOTS = listOf("cape", "wings", "head", "headband", "pet", "badge", "pet2", "aura")
+    private const val BELL = "pet_bell"
+    private const val LIEBE = "pet_nix"
 
     /** Padrão de quem nunca escolheu (igual ao do jogo e do launcher do PC). */
-    val DEFAULTS = listOf("cape_white_girl", "wings_black", "", "", "", "badge")
+    val DEFAULTS = listOf("cape_white_girl", "wings_black", "", "", "", "badge", "", "")
 
     private const val INVENTORY_URL = "https://zetten-cloud.zetten-cloud.workers.dev/inventory"
 
@@ -107,7 +112,30 @@ object ZettenCosmetics {
 
     fun file(): File = File(ZettenSetup.gameDir(), "config/zetten/cosmetics.json")
 
-    internal fun isValid(id: String, slot: String) = CATALOG.any { it.id == id && it.slot == slot }
+    internal fun isValid(id: String, slot: String) = CATALOG.any { it.id == id && it.slot == slot.removeSuffix("2") }
+
+    /** Só a Bell e o Liebe valem juntos (a Bell em primeiro); com outro pet, o segundo sai. */
+    private fun withPets(equipped: List<String>, pet: String, pet2: String): List<String> {
+        val pair = setOf(pet, pet2) == setOf(BELL, LIEBE)
+        return equipped.toMutableList().also {
+            it[SLOTS.indexOf("pet")] = if (pair) BELL else pet.ifEmpty { pet2 }
+            it[SLOTS.indexOf("pet2")] = if (pair) LIEBE else ""
+        }
+    }
+
+    /** O que fica equipado depois de tocar no item: põe, ou tira se ele já estava. */
+    fun toggled(equipped: List<String>, id: String, slot: String): List<String> {
+        val i = SLOTS.indexOf(slot)
+        if (slot != "pet") return equipped.toMutableList().also { it[i] = if (equipped[i] == id) "" else id }
+        val worn = listOf(equipped[i], equipped[SLOTS.indexOf("pet2")])
+        if (id in worn) return withPets(equipped, worn.first { it != id }, "")
+        val mate = when (id) {
+            BELL -> LIEBE
+            LIEBE -> BELL
+            else -> null
+        }
+        return withPets(equipped, id, if (mate != null && mate in worn) mate else "")
+    }
 
     /** Lê as escolhas; arquivo faltando ou inválido = padrão. */
     fun load(): List<String> {
@@ -131,7 +159,7 @@ object ZettenCosmetics {
         }.onFailure { e ->
             Logger.warning(TAG, "Invalid cosmetics.json, using defaults", e)
         }
-        return equipped
+        return withPets(equipped, equipped[SLOTS.indexOf("pet")], equipped[SLOTS.indexOf("pet2")])
     }
 
     /** Grava trocando o arquivo inteiro de uma vez (o jogo pode estar lendo ao mesmo tempo). */
@@ -183,6 +211,9 @@ private val CATALOG = listOf(
     CosmeticItem("cape_aoi", "cape", "Aoi", R.drawable.zetten_cos_preview_cape_aoi),
     CosmeticItem("cape_akuma", "cape", "Quinta Folha", R.drawable.zetten_cos_preview_cape_akuma),
     CosmeticItem("cape_sunflower", "cape", "Girassol 39", R.drawable.zetten_cos_preview_cape_sunflower),
+    CosmeticItem("cape_nap", "cape", "Soneca", R.drawable.zetten_cos_preview_cape_nap),
+    CosmeticItem("cape_red_cloud", "cape", "Nuvem Vermelha", R.drawable.zetten_cos_preview_cape_red_cloud),
+    CosmeticItem("cape_greed", "cape", "Avareza", R.drawable.zetten_cos_preview_cape_greed),
     CosmeticItem("cape_clover", "cape", "Clover", R.drawable.zetten_cos_preview_cape_clover),
     CosmeticItem("cape_neymar", "cape", "Neymar", R.drawable.zetten_cos_preview_cape_neymar),
     CosmeticItem("cape_custom", "cape", "Capa Personalizada", R.drawable.zetten_cos_preview_cape_custom),
@@ -190,6 +221,7 @@ private val CATALOG = listOf(
     CosmeticItem("wings_angel", "wings", "Asas de Anjo", R.drawable.zetten_cos_wing_angel),
     CosmeticItem("wings_demon", "wings", "Asas Demoníacas", R.drawable.zetten_cos_wing_demon),
     CosmeticItem("wings_cherub", "wings", "Asas de Querubim", R.drawable.zetten_cos_wing_cherub),
+    CosmeticItem("wings_wind", "wings", "Asas do Vento", R.drawable.zetten_cos_wing_wind),
     CosmeticItem("headband_jesus", "headband", "Bandana 100% Jesus", R.drawable.zetten_cos_preview_headband_jesus),
     CosmeticItem("headband_zetten", "headband", "Bandana 絶天", R.drawable.zetten_cos_preview_headband_zetten),
     CosmeticItem("headband_akuma", "headband", "Bandana Akuma", R.drawable.zetten_cos_preview_headband_akuma),
@@ -199,6 +231,10 @@ private val CATALOG = listOf(
     CosmeticItem("pet_mini", "pet", "Mini Você", R.drawable.zetten_cos_preview_pet_mini),
     CosmeticItem("pet_bat", "pet", "Morcego", R.drawable.zetten_cos_preview_pet_bat),
     CosmeticItem("pet_bell", "pet", "Bell", R.drawable.zetten_cos_preview_pet_bell),
+    CosmeticItem("pet_nix", "pet", "Liebe", R.drawable.zetten_cos_preview_pet_nix),
+    CosmeticItem("aura_wind", "aura", "Aura de Vento", R.drawable.zetten_cos_preview_aura_wind),
+    CosmeticItem("aura_feather", "aura", "Aura de Pena", R.drawable.zetten_cos_preview_aura_feather),
+    CosmeticItem("aura_heart", "aura", "Aura de Coração", R.drawable.zetten_cos_preview_aura_heart),
     CosmeticItem("badge", "badge", "ZETTEN", R.drawable.zetten_cos_badge),
     CosmeticItem("badge_tiktok", "badge", "TikTok", R.drawable.zetten_cos_badge_tiktok),
     CosmeticItem("badge_youtube", "badge", "YouTube", R.drawable.zetten_cos_badge_youtube),
@@ -211,7 +247,9 @@ private val SLOT_NAMES = listOf(
     R.string.zetten_cos_slot_head,
     R.string.zetten_cos_slot_headband,
     R.string.zetten_cos_slot_pet,
-    R.string.zetten_cos_slot_badge
+    R.string.zetten_cos_slot_badge,
+    R.string.zetten_cos_slot_pet, //"pet2" não tem itens próprios
+    R.string.zetten_cos_slot_aura
 )
 
 @Composable
@@ -239,9 +277,9 @@ fun ZettenCosmeticsScreen(
         }
     }
 
-    fun toggle(slotIndex: Int, id: String) {
+    fun toggle(slot: String, id: String) {
         val before = equipped
-        val after = before.toMutableList().also { it[slotIndex] = if (before[slotIndex] == id) "" else id }
+        val after = ZettenCosmetics.toggled(before, id, slot)
         equipped = after
         scope.launch {
             try {
@@ -288,8 +326,7 @@ fun ZettenCosmeticsScreen(
                     )
                 }
                 val mine = CATALOG.filter { item ->
-                    val slotIndex = ZettenCosmetics.SLOTS.indexOf(item.slot)
-                    item.id == "badge" || have?.contains(item.id) == true || equipped.getOrNull(slotIndex) == item.id
+                    item.id == "badge" || have?.contains(item.id) == true || item.id in equipped
                 }
                 if (have != null && mine.none { it.id != "badge" }) {
                     Column(
@@ -326,13 +363,13 @@ fun ZettenCosmeticsScreen(
                         contentPadding = PaddingValues(end = 12.dp)
                     ) {
                         items(slotItems, key = { it.id }) { item ->
-                            val on = equipped[slotIndex] == item.id
+                            val on = item.id in equipped
                             CosmeticCard(
                                 item = item,
                                 equipped = on,
                                 locked = false,
                                 checking = false,
-                                onClick = { toggle(slotIndex, item.id) }
+                                onClick = { toggle(slot, item.id) }
                             )
                         }
                     }

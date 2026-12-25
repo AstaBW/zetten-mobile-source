@@ -283,6 +283,10 @@ class VMViewModel : ViewModel() {
                 launcher.initRendererConfig()
                 // ZETTEN: status "Jogando ZETTEN CLIENT" no Discord
                 com.movtery.zalithlauncher.zetten.ZettenDiscord.gameStarted(activity, config.version.getVersionName())
+                // ZETTEN: a música que toca no celular, para o mod Música
+                if (config.version.getVersionName() == com.movtery.zalithlauncher.zetten.ZettenSetup.VERSION_NAME) {
+                    com.movtery.zalithlauncher.zetten.ZettenMusic.start(activity)
+                }
 
                 sender = LWJGLCharSender
 
@@ -917,6 +921,7 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener {
         SdlBridge.reset()
         FliteTts.shutdown()
         com.movtery.zalithlauncher.zetten.ZettenDiscord.gameStopped()
+        com.movtery.zalithlauncher.zetten.ZettenMusic.stop()
         super.onDestroy()
     }
 
