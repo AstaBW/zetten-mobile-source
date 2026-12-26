@@ -18,6 +18,34 @@
 
 package com.movtery.zalithlauncher.ui.theme
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.movtery.zalithlauncher.zetten.ZettenFonts
 
-val AppTypography = Typography()
+//ZETTEN: títulos grossos e cantos de 12 dp, como no site e no launcher do PC
+private fun TextStyle.display() = copy(fontFamily = ZettenFonts.Display, fontWeight = FontWeight.Normal)
+
+private fun TextStyle.bold() = copy(fontWeight = FontWeight.Bold)
+
+val AppTypography = Typography().run {
+    copy(
+        headlineLarge = headlineLarge.display(),
+        headlineMedium = headlineMedium.display(),
+        headlineSmall = headlineSmall.display(),
+        titleLarge = titleLarge.display(),
+        titleMedium = titleMedium.bold(),
+        titleSmall = titleSmall.bold()
+    )
+}
+
+val AppShapes = Shapes(
+    extraSmall = RoundedCornerShape(6.dp),
+    small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(12.dp),
+    large = RoundedCornerShape(12.dp),
+    extraLarge = RoundedCornerShape(16.dp)
+)

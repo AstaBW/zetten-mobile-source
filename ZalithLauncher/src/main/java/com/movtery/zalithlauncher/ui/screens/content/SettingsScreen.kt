@@ -34,6 +34,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
@@ -69,6 +70,7 @@ import com.movtery.zalithlauncher.ui.screens.rememberTransitionSpec
 import com.movtery.zalithlauncher.viewmodel.ErrorViewModel
 import com.movtery.zalithlauncher.viewmodel.EventViewModel
 import com.movtery.zalithlauncher.viewmodel.ScreenBackStackViewModel
+import com.movtery.zalithlauncher.zetten.ZettenColors
 
 @Composable
 fun SettingsScreen(
@@ -116,7 +118,7 @@ private val settingItems = listOf(
     CategoryItem(NormalNavKey.Settings.Launcher, { CategoryIcon(R.drawable.ic_setting_launcher, R.string.settings_tab_launcher) }, R.string.settings_tab_launcher),
     CategoryItem(NormalNavKey.Settings.JavaManager, { CategoryIcon(R.drawable.ic_java, R.string.settings_tab_java_manage) }, R.string.settings_tab_java_manage, division = true),
     CategoryItem(NormalNavKey.Settings.ControlManager, { CategoryIcon(R.drawable.ic_videogame_asset_outlined, R.string.settings_tab_control_manage) }, R.string.settings_tab_control_manage),
-    //ZETTEN: "Sobre" (créditos e licenças) abre pelo rodapé da barra lateral, não por aqui
+    //ZETTEN: "Sobre" (créditos e licenças) abre pelo ícone do topo, não por aqui
 )
 
 @Composable
@@ -152,6 +154,14 @@ private fun TabMenu(
 
             NavigationRailItem(
                 selected = settingsScreenKey == item.key,
+                //ZETTEN: a aba aberta fica branca, como no launcher do PC
+                colors = NavigationRailItemDefaults.colors(
+                    selectedIconColor = ZettenColors.Bg,
+                    selectedTextColor = ZettenColors.Text,
+                    indicatorColor = ZettenColors.Text,
+                    unselectedIconColor = ZettenColors.Muted,
+                    unselectedTextColor = ZettenColors.Muted
+                ),
                 onClick = {
                     navigateTo(item.key)
                 },

@@ -28,7 +28,8 @@ Arquivos novos (do ZETTEN), em `ZalithLauncher/src/main/java/com/movtery/zalithl
 - `ZettenCosmeticsScreen.kt`: tela "Cosméticos".
 - `ZettenUpdater.kt`: atualização do app pelas releases do ZETTEN.
 - `ZettenMsLogin.kt`: login da Microsoft sem Client ID próprio (página oficial no WebView do app).
-- `ZettenHome.kt`: tela inicial e barra lateral no visual do launcher do ZETTEN para PC.
+- `ZettenHome.kt`: tela inicial e topo no visual do launcher do ZETTEN para PC.
+- `ZettenStyle.kt` e `ZettenShop.kt`: o desenho (cores, títulos cortados, quadros) e a vitrine da loja com as novidades.
 - `ZettenPojavControls.kt`: converte layouts de controle do PojavLauncher para o formato do Zalith (cria o
   controle padrão do Pojav a partir de `assets/pojav_default.json`, que vem do PojavLauncher, LGPL-3.0, traz os
   layouts do app antigo e aceita .json do Pojav no "importar").

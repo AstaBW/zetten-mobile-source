@@ -5,35 +5,34 @@
 
 package com.movtery.zalithlauncher.zetten
 
-import androidx.compose.foundation.border
-import androidx.compose.foundation.shape.RoundedCornerShape
-import com.movtery.zalithlauncher.game.account.Account
-import com.movtery.zalithlauncher.game.account.isMicrosoftAccount
 import android.widget.Toast
+import androidx.activity.compose.LocalActivity
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -41,26 +40,31 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.movtery.zalithlauncher.R
+import com.movtery.zalithlauncher.game.account.Account
 import com.movtery.zalithlauncher.game.account.AccountsManager
+import com.movtery.zalithlauncher.game.account.isMicrosoftAccount
 import com.movtery.zalithlauncher.ui.base.BaseScreen
-import com.movtery.zalithlauncher.ui.components.BackgroundCard
-import com.movtery.zalithlauncher.ui.components.MarqueeText
 import com.movtery.zalithlauncher.ui.screens.NormalNavKey
 import com.movtery.zalithlauncher.utils.logging.Logger
+import com.movtery.zalithlauncher.utils.network.openLink
 import com.movtery.zalithlauncher.viewmodel.ScreenBackStackViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -74,7 +78,7 @@ import java.net.URL
 
 private const val TAG = "ZettenCosmetics"
 
-private data class CosmeticItem(
+internal data class CosmeticItem(
     val id: String,
     val slot: String,
     val name: String,
@@ -111,6 +115,9 @@ object ZettenCosmetics {
     fun allItems(): Set<String> = CATALOG.map { it.id }.toSet()
 
     fun file(): File = File(ZettenSetup.gameDir(), "config/zetten/cosmetics.json")
+
+    /** Um item pelo id, inclusive os emotes (que só aparecem na vitrine). */
+    internal fun find(id: String): CosmeticItem? = CATALOG.find { it.id == id } ?: EMOTES.find { it.id == id }
 
     internal fun isValid(id: String, slot: String) = CATALOG.any { it.id == id && it.slot == slot.removeSuffix("2") }
 
@@ -214,6 +221,7 @@ private val CATALOG = listOf(
     CosmeticItem("cape_nap", "cape", "Soneca", R.drawable.zetten_cos_preview_cape_nap),
     CosmeticItem("cape_red_cloud", "cape", "Nuvem Vermelha", R.drawable.zetten_cos_preview_cape_red_cloud),
     CosmeticItem("cape_greed", "cape", "Avareza", R.drawable.zetten_cos_preview_cape_greed),
+    CosmeticItem("cape_spain", "cape", "Espanha", R.drawable.zetten_cos_preview_cape_spain),
     CosmeticItem("cape_clover", "cape", "Clover", R.drawable.zetten_cos_preview_cape_clover),
     CosmeticItem("cape_neymar", "cape", "Neymar", R.drawable.zetten_cos_preview_cape_neymar),
     CosmeticItem("cape_custom", "cape", "Capa Personalizada", R.drawable.zetten_cos_preview_cape_custom),
@@ -241,15 +249,36 @@ private val CATALOG = listOf(
     CosmeticItem("badge_owner", "badge", "Dono", R.drawable.zetten_cos_badge_owner), //só as contas donas têm
 )
 
-private val SLOT_NAMES = listOf(
-    R.string.zetten_cos_slot_cape,
-    R.string.zetten_cos_slot_wings,
-    R.string.zetten_cos_slot_head,
-    R.string.zetten_cos_slot_headband,
-    R.string.zetten_cos_slot_pet,
-    R.string.zetten_cos_slot_badge,
-    R.string.zetten_cos_slot_pet, //"pet2" não tem itens próprios
-    R.string.zetten_cos_slot_aura
+/** Emotes: só para a vitrine da loja (no celular eles são escolhidos dentro do jogo). */
+private val EMOTES = listOf(
+    CosmeticItem("emote_groove", "emote", "Groove ZETTEN", R.drawable.zetten_emote_groove),
+    CosmeticItem("emote_pose", "emote", "Pose Dramática", R.drawable.zetten_emote_pose),
+    CosmeticItem("emote_hmph", "emote", "Hmph", R.drawable.zetten_emote_hmph),
+    CosmeticItem("emote_king", "emote", "Rei da Dança", R.drawable.zetten_emote_king),
+    CosmeticItem("emote_aura", "emote", "Monstro da Aura", R.drawable.zetten_emote_aura),
+    CosmeticItem("emote_passinho", "emote", "Passinho de BH", R.drawable.zetten_emote_passinho),
+    CosmeticItem("emote_despertar", "emote", "Despertar Sombrio", R.drawable.zetten_emote_despertar),
+    CosmeticItem("emote_vento", "emote", "Coroa dos Ventos", R.drawable.zetten_emote_vento),
+    CosmeticItem("emote_treino", "emote", "Treino 5x30", R.drawable.zetten_emote_treino),
+)
+
+/** Nome de um item sozinho ("Capa"). */
+internal fun slotName(slot: String): String = when (slot) {
+    "cape" -> "Capa"
+    "wings" -> "Asas"
+    "head" -> "Cabeça"
+    "headband" -> "Bandana"
+    "pet", "pet2" -> "Pet"
+    "aura" -> "Aura"
+    "badge" -> "Ícone no nome"
+    "emote" -> "Emote"
+    else -> ""
+}
+
+/** Os filtros da tela, na ordem do launcher do PC. */
+private val FILTERS = listOf(
+    "cape" to "Capas", "wings" to "Asas", "head" to "Cabeça", "headband" to "Bandanas",
+    "pet" to "Pets", "aura" to "Auras", "badge" to "Ícones"
 )
 
 @Composable
@@ -257,6 +286,7 @@ fun ZettenCosmeticsScreen(
     backStackViewModel: ScreenBackStackViewModel
 ) {
     val context = LocalContext.current
+    val activity = LocalActivity.current
     val scope = rememberCoroutineScope()
 
     var equipped by remember { mutableStateOf(ZettenCosmetics.DEFAULTS) }
@@ -295,6 +325,13 @@ fun ZettenCosmeticsScreen(
         }
     }
 
+    //Só aparece o que a conta tem (igual ao jogo e ao launcher do PC)
+    val have = owned
+    val mine = CATALOG.filter { it.id == "badge" || have?.contains(it.id) == true || it.id in equipped }
+    val filters = FILTERS.filter { (slot, _) -> mine.any { it.slot == slot } }
+    var filter by rememberSaveable { mutableStateOf("") }
+    val shown = if (filters.any { it.first == filter }) mine.filter { it.slot == filter } else mine
+
     BaseScreen(
         screenKey = NormalNavKey.ZettenCosmetics,
         currentKey = backStackViewModel.mainScreen.currentKey
@@ -304,75 +341,43 @@ fun ZettenCosmeticsScreen(
             enter = fadeIn(),
             exit = fadeOut()
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(minSize = 126.dp),
+                modifier = Modifier.fillMaxSize().background(ZettenColors.Bg),
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 24.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Text(
-                    text = stringResource(R.string.zetten_cos_sub),
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.alpha(0.8f)
-                )
-
-                //Só aparece o que a conta tem (igual ao jogo e ao launcher do PC)
-                val have = owned
-                if (have == null) {
-                    Text(
-                        text = stringResource(R.string.zetten_cos_checking),
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(top = 18.dp).alpha(0.7f)
-                    )
-                }
-                val mine = CATALOG.filter { item ->
-                    item.id == "badge" || have?.contains(item.id) == true || item.id in equipped
-                }
-                if (have != null && mine.none { it.id != "badge" }) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 18.dp)
-                            .clip(RoundedCornerShape(16.dp))
-                            .border(1.dp, ZettenColors.Border, RoundedCornerShape(16.dp))
-                            .padding(horizontal = 18.dp, vertical = 22.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(stringResource(R.string.zetten_cos_empty_title), color = ZettenColors.Text, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                        Text(
-                            stringResource(R.string.zetten_cos_empty_sub), color = ZettenColors.Muted, fontSize = 12.5.sp,
-                            modifier = Modifier.padding(top = 4.dp)
-                        )
-                    }
-                }
-
-                ZettenCosmetics.SLOTS.forEachIndexed { slotIndex, slot ->
-                    val slotItems = mine.filter { it.slot == slot }
-                    if (slotItems.isEmpty()) return@forEachIndexed
-                    Text(
-                        text = stringResource(SLOT_NAMES[slotIndex]).uppercase(),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 2.sp,
-                        modifier = Modifier
-                            .padding(top = 16.dp, bottom = 8.dp)
-                            .alpha(0.7f)
-                    )
-                    LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        contentPadding = PaddingValues(end = 12.dp)
-                    ) {
-                        items(slotItems, key = { it.id }) { item ->
-                            val on = item.id in equipped
-                            CosmeticCard(
-                                item = item,
-                                equipped = on,
-                                locked = false,
-                                checking = false,
-                                onClick = { toggle(slot, item.id) }
+                item(key = "topo", span = { GridItemSpan(maxLineSpan) }) {
+                    Column {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+                            CutTitle("Cosméticos")
+                            Text(
+                                "Toque para usar e toque de novo para tirar. " + stringResource(R.string.zetten_cos_sub),
+                                color = ZettenColors.Muted, fontSize = 13.sp, lineHeight = 17.sp, modifier = Modifier.weight(1f)
                             )
                         }
+                        Row(
+                            modifier = Modifier.padding(top = 14.dp).horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            FilterChip("Tudo", mine.size, filters.none { it.first == filter }) { filter = "" }
+                            filters.forEach { (slot, name) ->
+                                FilterChip(name, mine.count { it.slot == slot }, slot == filter) { filter = slot }
+                            }
+                        }
+                        if (have == null) {
+                            Text(
+                                stringResource(R.string.zetten_cos_checking), color = ZettenColors.Muted, fontSize = 13.sp,
+                                modifier = Modifier.padding(top = 14.dp)
+                            )
+                        } else if (mine.none { it.id != "badge" }) {
+                            Empty { runCatching { activity?.openLink(ZettenShop.link()) } }
+                        }
                     }
+                }
+                gridItems(shown, key = { it.id }) { item ->
+                    CosmeticCard(item = item, worn = item.id in equipped) { toggle(item.slot, item.id) }
                 }
             }
         }
@@ -380,82 +385,93 @@ fun ZettenCosmeticsScreen(
 }
 
 @Composable
-private fun CosmeticCard(
-    item: CosmeticItem,
-    equipped: Boolean,
-    locked: Boolean,
-    checking: Boolean,
-    onClick: () -> Unit
-) {
-    BackgroundCard(
+private fun FilterChip(name: String, count: Int, on: Boolean, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(12.dp)
+    Row(
         modifier = Modifier
-            .width(170.dp)
-            .alpha(if (locked) 0.6f else 1f),
-        border = if (equipped) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
-        onClick = onClick
+            .clip(shape)
+            .background(if (on) ZettenColors.Text else ZettenColors.Panel)
+            .border(1.dp, if (on) ZettenColors.Text else ZettenColors.Line, shape)
+            .semantics { selected = on }
+            .clickable(role = Role.Tab, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Column(modifier = Modifier.padding(10.dp)) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(110.dp)
-                    .clip(MaterialTheme.shapes.medium)
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Image(
-                    painter = painterResource(item.image),
-                    contentDescription = item.name,
-                    contentScale = ContentScale.Fit,
+        Text(name, color = if (on) ZettenColors.Bg else ZettenColors.Text, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text("$count", style = numberStyle(13.sp, if (on) ZettenColors.Slash else ZettenColors.Muted), maxLines = 1)
+    }
+}
+
+@Composable
+private fun Empty(openShop: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 16.dp)
+            .border(1.dp, ZettenColors.Line, RoundedCornerShape(12.dp))
+            .padding(18.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(18.dp)
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(stringResource(R.string.zetten_cos_empty_title), style = displayStyle(16.sp))
+            Text(
+                stringResource(R.string.zetten_cos_empty_sub), color = ZettenColors.Muted, fontSize = 13.sp, lineHeight = 17.sp,
+                modifier = Modifier.padding(top = 4.dp)
+            )
+        }
+        ZettenButton("Ver a loja", openShop, primary = true)
+    }
+}
+
+/** Um toque usa ou tira. Em uso: borda branca, o golpe por trás e o certinho no canto. */
+@Composable
+private fun CosmeticCard(item: CosmeticItem, worn: Boolean, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(12.dp)
+    Column(
+        modifier = Modifier
+            .clip(shape)
+            .semantics { selected = worn }
+            .clickable(
+                role = Role.Button,
+                onClickLabel = stringResource(if (worn) R.string.zetten_cos_unequip else R.string.zetten_cos_equip),
+                onClick = onClick
+            )
+    ) {
+        ZettenTile(
+            image = item.image,
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(1f)
+                .border(2.dp, if (worn) ZettenColors.Text else Color.Transparent, shape),
+            on = worn,
+            fill = if (item.slot == "badge") .46f else .84f
+        ) {
+            if (worn) {
+                Box(
                     modifier = Modifier
-                        .fillMaxSize()
+                        .align(Alignment.TopEnd)
                         .padding(8.dp)
-                )
-            }
-            Row(
-                modifier = Modifier.padding(top = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = item.name,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    modifier = Modifier.weight(1f)
-                )
-                if (equipped) {
-                    Text(
-                        text = stringResource(R.string.zetten_cos_equipped),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary
+                        .size(24.dp)
+                        .clip(CircleShape)
+                        .background(ZettenColors.Text),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        painterResource(R.drawable.ic_check), stringResource(R.string.zetten_cos_equipped),
+                        tint = ZettenColors.Bg, modifier = Modifier.size(16.dp)
                     )
                 }
             }
-            val label = when {
-                locked && checking -> R.string.zetten_cos_checking
-                locked -> R.string.zetten_cos_locked
-                equipped -> R.string.zetten_cos_unequip
-                else -> R.string.zetten_cos_equip
-            }
-            if (locked || equipped) {
-                OutlinedButton(
-                    onClick = onClick,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 8.dp)
-                ) {
-                    MarqueeText(text = stringResource(label))
-                }
-            } else {
-                Button(
-                    onClick = onClick,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 8.dp)
-                ) {
-                    MarqueeText(text = stringResource(label))
-                }
-            }
         }
+        Text(
+            item.name, color = ZettenColors.Text, fontSize = 13.5.sp, fontWeight = FontWeight.Bold,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 7.dp)
+        )
+        Text(
+            if (worn) stringResource(R.string.zetten_cos_equipped) else slotName(item.slot),
+            color = ZettenColors.Muted, fontSize = 12.sp, maxLines = 1, modifier = Modifier.padding(bottom = 4.dp)
+        )
     }
 }

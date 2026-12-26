@@ -41,6 +41,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CardDefaults
@@ -128,7 +133,7 @@ import com.movtery.zalithlauncher.viewmodel.sendToast
 import com.movtery.zalithlauncher.zetten.ZettenCosmeticsScreen
 import com.movtery.zalithlauncher.zetten.ZettenPage
 import com.movtery.zalithlauncher.zetten.ZettenSetup
-import com.movtery.zalithlauncher.zetten.ZettenSidebar
+import com.movtery.zalithlauncher.zetten.ZettenTopBar
 import com.movtery.zalithlauncher.ui.screens.content.FirstLoginMenu
 
 @Composable
@@ -175,7 +180,7 @@ fun MainScreen(
         color = backgroundColor,
         contentColor = onBackgroundColor()
     ) {
-        //ZETTEN: barra lateral igual à do launcher do PC
+        //ZETTEN: topo igual ao do launcher do PC
         val openGameFolder: () -> Unit = {
             val dir = ZettenSetup.gameDir().takeIf { it.isDirectory } ?: PathManager.DIR_FILES_EXTERNAL
             eventViewModel.sendEvent(EventViewModel.Event.OpenFileManager(rootPath = dir.absolutePath))
@@ -198,15 +203,20 @@ fun MainScreen(
                 screenKey = NormalNavKey.AccountManager(FirstLoginMenu.NONE)
             )
         }
-        Row(modifier = Modifier.fillMaxSize()) {
-        ZettenSidebar(
-            page = when (mainScreenKey) {
-                null, is NormalNavKey.LauncherMain -> ZettenPage.HOME
-                is NormalNavKey.ZettenCosmetics -> ZettenPage.COSMETICS
-                is NormalNavKey.AccountManager -> ZettenPage.ACCOUNTS
-                is NestedNavKey.Settings -> ZettenPage.SETTINGS
-                else -> ZettenPage.OTHER
-            },
+        val zettenPage = when (mainScreenKey) {
+            null, is NormalNavKey.LauncherMain -> ZettenPage.HOME
+            is NormalNavKey.ZettenCosmetics -> ZettenPage.COSMETICS
+            is NormalNavKey.AccountManager -> ZettenPage.ACCOUNTS
+            is NestedNavKey.Settings -> ZettenPage.SETTINGS
+            else -> ZettenPage.OTHER
+        }
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
+        ) {
+        ZettenTopBar(
+            page = zettenPage,
             onHome = { if (!inLauncherScreen) toMainScreen() },
             onCosmetics = { if (mainScreenKey !is NormalNavKey.ZettenCosmetics) toCosmetics() },
             onAccounts = { if (mainScreenKey !is NormalNavKey.AccountManager) toAccounts() },
@@ -220,9 +230,10 @@ fun MainScreen(
         Column(
             modifier = Modifier
                 .weight(1f)
-                .fillMaxHeight()
+                .fillMaxWidth()
         ) {
-            if (!inLauncherScreen || !taskRunning) TopBar(
+            //ZETTEN: as páginas do topo já dizem onde a pessoa está; esta barra fica para as outras telas e as tarefas
+            if (zettenPage == ZettenPage.OTHER || !taskRunning) TopBar(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(40.dp),
@@ -476,7 +487,7 @@ private fun <E: TitledNavKey> TopBar(
                     }
                 }
 
-                //ZETTEN: esses atalhos agora ficam na barra lateral; download e multiplayer saíram
+                //ZETTEN: esses atalhos agora ficam no topo; download e multiplayer saíram
                 if (ZETTEN_SHOW_ZALITH_TOP_BUTTONS) {
                 IconButton(
                     onClick = openFileManager

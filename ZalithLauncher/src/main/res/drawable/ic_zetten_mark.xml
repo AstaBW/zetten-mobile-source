@@ -1,0 +1,18 @@
+<!-- ZETTEN: a marca em vetor, igual à do site e do launcher do PC. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="36.7dp"
+    android:viewportWidth="136"
+    android:viewportHeight="208">
+  <group
+      android:translateX="-60"
+      android:translateY="-28">
+    <path
+        android:pathData="M112.2,66.2A63.5,63.5 0,0 0,112.2 189.8V178.9A53,53 0,0 1,112.2 77.1ZM143.8,66.2A63.5,63.5 0,0 1,143.8 189.8V178.9A53,53 0,0 0,143.8 77.1ZM131,34C124.5,47 119.5,60 118.6,82.5L144.8,65.5C142,52 137.5,43 131,34ZM118.5,89.5L145.4,72.2C146.2,80 146,96 145.6,120L144.2,193H116.8C117.3,160 117.6,120 118.5,89.5ZM99,200C108,198 122,197.4 130.5,197.4S152,198 158,200C158,204 150,207.5 143,208H118C110,207.5 100,205 99,200ZM176.5,52C177.8,60 179.5,62 188,64C179.5,66 177.8,68 176.5,76C175.2,68 173.5,66 165,64C173.5,62 175.2,60 176.5,52Z"
+        android:fillColor="#FFFFFF"/>
+    <path
+        android:pathData="M121.5,211h19V227c0,2 -1.5,3 -3,3h-13c-1.5,0 -3,-1 -3,-3ZM131,210.5l-5,5l5,5l5,-5ZM131,220.5l-5,5l5,4.5l5,-4.5Z"
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"/>
+  </group>
+</vector>
