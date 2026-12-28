@@ -125,6 +125,7 @@ import com.movtery.zalithlauncher.viewmodel.EditorViewModel
 import com.movtery.zalithlauncher.viewmodel.EventViewModel
 import com.movtery.zalithlauncher.viewmodel.GamepadViewModel
 import com.movtery.zalithlauncher.viewmodel.sendToast
+import com.movtery.zalithlauncher.zetten.ZettenMouse
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -1106,8 +1107,7 @@ private fun MouseControlLayout(
                 CallbackBridge.sendScroll(scroll.x.toDouble(), scroll.y.toDouble())
             },
             onMouseButton = { button, pressed ->
-                val code = LWJGLCharSender.getMouseButton(button) ?: return@SwitchableMouseLayout
-                CallbackBridge.sendMouseButton(code.toInt(), pressed)
+                ZettenMouse.onButton(button, pressed)
             },
             isMoveOnlyPointer = isMoveOnlyPointer,
             onOccupiedPointer = onOccupiedPointer,

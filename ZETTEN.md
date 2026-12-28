@@ -38,6 +38,7 @@ Arquivos novos (do ZETTEN), em `ZalithLauncher/src/main/java/com/movtery/zalithl
   Discord é fechado e **não vem neste código-fonte**: para ter o status, baixe o "Discord Social SDK" (C++) no
   Discord Developer Portal e coloque `lib/release/discord_partner_sdk.aar` em `ZalithLauncher/libs/`. Sem ele o app
   compila e funciona igual, só sem o status (`BuildConfig.ZETTEN_DISCORD = false`).
+- `ZettenMouse.kt` e `MouseSideButtons.java`: botões 4 e 5 do mouse; o 4 não vira mais clique direito.
 - Recursos: `res/values/zetten_strings.xml`, `res/drawable/ic_zetten_cosmetics.xml`, `res/drawable-nodpi/zetten_cos_*`,
   `zetten_logo.png`, `zetten_bg_waves.png`, ícones `zetten_launcher_*`.
 
@@ -50,7 +51,8 @@ Arquivos do Zalith Launcher 2 modificados:
   versão e assinatura do ZETTEN.
 - `AndroidManifest.xml`: permissão para instalar a atualização; tira as partes de voz/login do SDK do Discord.
 - `jni/Android.mk`: módulo `zetten_discord` (só quando o SDK do Discord está em `libs/`).
-- `ui/activities/VMActivity.kt`: avisa o Discord quando o jogo abre e fecha.
+- `ui/activities/VMActivity.kt`: avisa o Discord quando o jogo abre e fecha; botões laterais do mouse.
+- `game/input/LWJGLCharSender.kt`, `game/launch/handler/GameHandler.kt`, `ui/screens/game/GameScreen.kt`: botões laterais do mouse.
 - `ui/activities/MainActivity.kt`, `ui/screens/main/MainScreen.kt`, `ui/screens/NormalNavKey.kt`,
   `viewmodel/ScreenBackStackViewModel.kt`: aviso "versão modificada não oficial", aba Cosméticos e preparo da
   versão do ZETTEN na abertura.

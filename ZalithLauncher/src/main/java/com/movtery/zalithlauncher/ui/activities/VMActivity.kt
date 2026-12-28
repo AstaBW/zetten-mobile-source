@@ -32,6 +32,7 @@ import android.os.SystemClock
 import android.view.Display
 import android.view.InputDevice
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.Surface
 import android.view.TextureView
 import android.view.TextureView.SurfaceTextureListener
@@ -933,6 +934,14 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener {
         }
     }
 
+    // ZETTEN: botões laterais do mouse com o ponteiro solto (menus do jogo)
+    override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
+        if (vmViewModel.keyHandle && vmViewModel.currentLayout?.session?.handler is GameHandler) {
+            com.movtery.zalithlauncher.zetten.ZettenMouse.onGenericMotion(event)
+        }
+        return super.dispatchGenericMotionEvent(event)
+    }
+
     @SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val layout = vmViewModel.currentLayout ?: return super.dispatchKeyEvent(event)
@@ -981,8 +990,9 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener {
                 if (event.keyCode == KeyEvent.KEYCODE_BACK) {
                     //一些系统会将鼠标右键当成KEYCODE_BACK来处理，需要在这里进行拦截
                     //然后发送真实的鼠标右键
-                    layout.session.handler.sendMouseRight(isPressed)
-                    return false
+                    // ZETTEN: segurar o botão repete a tecla; só o primeiro aviso vale
+                    if (event.repeatCount == 0) layout.session.handler.sendMouseRight(isPressed)
+                    return true
                 }
             }
         }
