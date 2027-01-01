@@ -222,6 +222,7 @@ private val CATALOG = listOf(
     CosmeticItem("cape_red_cloud", "cape", "Nuvem Vermelha", R.drawable.zetten_cos_preview_cape_red_cloud),
     CosmeticItem("cape_greed", "cape", "Avareza", R.drawable.zetten_cos_preview_cape_greed),
     CosmeticItem("cape_spain", "cape", "Espanha", R.drawable.zetten_cos_preview_cape_spain),
+    CosmeticItem("cape_mio", "cape", "Mio chan", R.drawable.zetten_cos_preview_cape_mio),
     CosmeticItem("cape_zetten", "cape", "Capa 絶天", R.drawable.zetten_cos_preview_cape_zetten),
     CosmeticItem("cape_clover", "cape", "Clover", R.drawable.zetten_cos_preview_cape_clover),
     CosmeticItem("cape_neymar", "cape", "Neymar", R.drawable.zetten_cos_preview_cape_neymar),
